@@ -91,11 +91,43 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   Object.assign(process.env, env);
 
+  let supabaseOrigin = null;
+  if (env.VITE_SUPABASE_URL) {
+    try {
+      supabaseOrigin = new URL(env.VITE_SUPABASE_URL).origin;
+    } catch {
+      supabaseOrigin = null;
+    }
+  }
+
+  const supabasePreconnectPlugin = {
+    name: 'supabase-preconnect',
+    transformIndexHtml(html) {
+      if (!supabaseOrigin) return html;
+      return {
+        html,
+        tags: [
+          {
+            tag: 'link',
+            attrs: { rel: 'preconnect', href: supabaseOrigin, crossorigin: '' },
+            injectTo: 'head',
+          },
+          {
+            tag: 'link',
+            attrs: { rel: 'dns-prefetch', href: supabaseOrigin },
+            injectTo: 'head',
+          },
+        ],
+      };
+    },
+  };
+
   return {
     plugins: [
       react(),
       tailwindcss(),
       devApiPlugin(),
+      supabasePreconnectPlugin,
     ],
     build: {
       chunkSizeWarningLimit: 600,

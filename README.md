@@ -24,7 +24,7 @@ BatchHub is a modern, mobile-first web app that serves as a centralized academic
 - 📌 Pinned important updates
 - 📢 Highlighted Notices & Important section at the top of the feed
 - 🗂️ Structured feed: Notices → Pinned → Deadline-sorted → General updates
-- ⚡ Fast route code splitting with React `Suspense` and `lazy`
+- ⚡ Fast route code splitting with React `Suspense` and `lazy`, plus client-side SWR caching and request deduplication
 - 🔗 Deep links and native formatted post sharing with clipboard fallback
 
 ### Admin (BR)

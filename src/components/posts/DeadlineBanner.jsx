@@ -1,25 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, ChevronRight } from 'lucide-react';
-import { format, differenceInDays, differenceInHours, differenceInMinutes } from 'date-fns';
+import { format, differenceInMinutes } from 'date-fns';
 import { CONTENT_TYPES } from '../../lib/constants';
-
-function useCountdown(targetDate) {
-  const [now, setNow] = useState(new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60000); // Update every minute
-    return () => clearInterval(timer);
-  }, []);
-
-  const target = new Date(targetDate);
-  const totalMinutes = Math.max(0, differenceInMinutes(target, now));
-  const days = Math.floor(totalMinutes / (60 * 24));
-  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-  const minutes = totalMinutes % 60;
-
-  return { days, hours, minutes, isPast: totalMinutes <= 0 };
-}
 
 function CountdownUnit({ value, label, urgent }) {
   return (
@@ -39,8 +22,14 @@ function CountdownUnit({ value, label, urgent }) {
   );
 }
 
-function CountdownCard({ item }) {
-  const { days, hours, minutes, isPast } = useCountdown(item.due_date);
+const CountdownCard = memo(function CountdownCard({ item, now }) {
+  const target = new Date(item.due_date);
+  const totalMinutes = Math.max(0, differenceInMinutes(target, now));
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const minutes = totalMinutes % 60;
+  const isPast = totalMinutes <= 0;
+
   const isUrgent = !isPast && (days === 0 && hours < 48);
   const typeConfig = CONTENT_TYPES[item.type];
   const TypeIcon = typeConfig?.icon || CalendarClock;
@@ -48,7 +37,7 @@ function CountdownCard({ item }) {
   return (
     <Link
       to={`/post/${item.id}`}
-      className={`shrink-0 group flex flex-col gap-3 sm:gap-4 px-4 sm:px-5 md:px-6 py-4 sm:py-5 border transition-all duration-300 min-w-[160px] sm:min-w-[190px] md:min-w-[220px] active:scale-[0.99] ${
+      className={`shrink-0 group flex flex-col gap-3 sm:gap-4 px-4 sm:px-5 md:px-6 py-4 sm:py-5 border transition-colors duration-200 min-w-[160px] sm:min-w-[190px] md:min-w-[220px] active:scale-[0.99] ${
         isUrgent
           ? 'bg-[var(--color-amber-dim)] border-[var(--color-amber)] hover:bg-[var(--color-amber-glow)]'
           : 'bg-[var(--color-surface-2)] border-[var(--color-border)] hover:border-[var(--color-border-light)]'
@@ -78,7 +67,7 @@ function CountdownCard({ item }) {
             {item.title}
           </p>
           <p className="text-[9px] sm:text-[10px] font-mono text-[var(--color-text-dim)] mt-1 tracking-[0.02em]">
-            {format(new Date(item.due_date), 'dd MMM · h:mm a')}
+            {format(target, 'dd MMM · h:mm a')}
           </p>
         </div>
         <ChevronRight
@@ -88,9 +77,17 @@ function CountdownCard({ item }) {
       </div>
     </Link>
   );
-}
+});
 
 export default function DeadlineBanner({ deadlines }) {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    if (!deadlines || deadlines.length === 0) return;
+    const timer = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, [deadlines?.length]);
+
   if (!deadlines || deadlines.length === 0) return null;
 
   return (
@@ -101,7 +98,7 @@ export default function DeadlineBanner({ deadlines }) {
 
       <div className="flex gap-3 sm:gap-4 overflow-x-auto touch-scroll py-1 -mx-4 px-4 sm:mx-0 sm:px-0">
         {deadlines.map((item) => (
-          <CountdownCard key={item.id} item={item} />
+          <CountdownCard key={item.id} item={item} now={now} />
         ))}
       </div>
     </div>

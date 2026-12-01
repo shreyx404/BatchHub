@@ -281,12 +281,13 @@ BatchHub uses **local component state + custom hooks** — no global state libra
 | `useTheme()` | `context/ThemeContext.jsx` | Manages theme state (`dark`, `light`, `system`), persistence in `localStorage`, and DOM attribute syncing |
 
 
-### 3.3 API Layer (`lib/api.js`)
+### 3.3 API Layer (`lib/api.js`) & Client SWR Cache (`lib/cache.js`)
 
 All data fetching is centralised in a single API module that:
 - Checks `isSupabaseConfigured()` before every call
-- Falls back to in-memory `DEMO_POSTS` / `DEMO_SUBJECTS` arrays
-- Routes admin mutations and privileged reads (`fetchAllPosts`, admin `fetchPost`, admin `fetchCalendarDeadlines`) through `adminRequest()` → `POST /api/admin` to bypass public read RLS restrictions
+- Falls back to in-memory `DEMO_POSTS` / `DEMO_SUBJECTS` / `DEMO_NOTES` arrays
+- Uses `lib/cache.js` in Supabase mode for stale-while-revalidate (SWR) caching, in-flight request deduplication, client-side filtering/lookup (`postById`, cached unfiltered feeds/notes/subjects), and cross-hook domain invalidation/patching on mutations
+- Routes admin mutations and privileged reads (`fetchAllPosts`, admin `fetchPost` fallback for drafts, admin `fetchCalendarDeadlines`) through `adminRequest()` → `POST /api/admin` to bypass public read RLS restrictions
 
 ### 3.4 Dual-Theme Architecture
 
@@ -339,10 +340,10 @@ Request arrives at /api/admin
     ├── 4. Layer 2: In-memory device fingerprint limiter (10 failed attempts / 24-hour lockout)
     ├── 5. Layer 3: Cloudflare Turnstile token verification on login (__ping)
     ├── 6. Layer 4: Timing-safe SHA-256 password comparison (crypto.timingSafeEqual against ADMIN_PASSWORD)
-    ├── 7. Layer 5: Global rate limit check (>30 failed attempts/24h across all IPs via Supabase)
-    ├── 8. Log attempt to Supabase (admin_login_attempts table)
-    ├── 9. Clear IP and fingerprint failures on success + auto-cleanup old logs (>7 days)
-    ├── 10. Supabase client initialised with SERVICE_ROLE_KEY
+    ├── 7. Layer 5: Combined persistent IP + global rate limit check via Supabase (skipped for 60s on warm verified CRUD sessions; always checked on __ping, cold starts, and invalid auth)
+    ├── 8. Log attempt to Supabase (admin_login_attempts table) on __ping login or failed auth
+    ├── 9. Clear IP and fingerprint failures on success + background cleanup of old logs (>7 days) on __ping
+    ├── 10. Reuse module-level Supabase client (SERVICE_ROLE_KEY)
     ├── 11. Payload sanitised via pick() with field whitelists
     └── 12. Action routed and executed (or returns { data: { authenticated: true } } on __ping)
 ```
@@ -404,6 +405,7 @@ admin_login_attempts (standalone log table)
 | `idx_posts_status` | `status` | B-tree | Filter published/draft/archived |
 | `idx_posts_subject` | `subject_id` | B-tree | Filter by subject |
 | `idx_posts_due_date` | `due_date` | B-tree | Deadline queries |
+| `idx_posts_status_due_date` | `(status, due_date)` | B-tree | Combined status + deadline range queries |
 | `idx_posts_created_at` | `created_at DESC` | B-tree | Chronological ordering |
 | `idx_posts_is_pinned` | `is_pinned` (partial) | B-tree | Only pinned posts |
 | `idx_posts_batch` | `batch_id` | B-tree | Future multi-tenant |
@@ -411,6 +413,8 @@ admin_login_attempts (standalone log table)
 | `idx_posts_search` | `title + content` | GIN (tsvector) | Full-text search |
 | `idx_login_attempts_attempted_at` | `attempted_at DESC` | B-tree | Fast 24-hour rate-limit window checks |
 | `idx_login_attempts_success` | `success` (partial) | B-tree | Quick count of failed attempts |
+| `idx_login_attempts_success_time` | `(success, attempted_at DESC)` (partial) | B-tree | Combined 24h global failure lookup |
+| `idx_login_attempts_ip_success_time` | `(ip, success, attempted_at DESC)` (partial) | B-tree | Combined per-IP 24h failure lookup |
 | `idx_login_attempts_fingerprint` | `fingerprint` (partial) | B-tree | Fast device lookup |
 
 ### 5.3 Row Level Security Policies

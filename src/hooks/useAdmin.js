@@ -90,12 +90,22 @@ export function useAdmin() {
   });
   const [lockoutInfo, setLockoutInfo] = useState(() => getLockoutInfo());
 
-  // Periodically refresh lockout info to clear expired locks
+  // Only poll lockout info when actively locked out on the login screen
   useEffect(() => {
-    const check = () => setLockoutInfo(getLockoutInfo());
+    if (isAuthenticated || !lockoutInfo.isLocked) return;
+    const check = () => {
+      const next = getLockoutInfo();
+      setLockoutInfo((prev) =>
+        prev.isLocked === next.isLocked &&
+        prev.count === next.count &&
+        prev.remainingSeconds === next.remainingSeconds
+          ? prev
+          : next
+      );
+    };
     const interval = setInterval(check, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isAuthenticated, lockoutInfo.isLocked]);
 
   const login = useCallback(async (password, turnstileToken = null) => {
     if (!password || !password.trim()) {

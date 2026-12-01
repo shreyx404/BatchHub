@@ -58,6 +58,7 @@ CREATE INDEX IF NOT EXISTS idx_posts_type ON posts(type);
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status);
 CREATE INDEX IF NOT EXISTS idx_posts_subject ON posts(subject_id);
 CREATE INDEX IF NOT EXISTS idx_posts_due_date ON posts(due_date);
+CREATE INDEX IF NOT EXISTS idx_posts_status_due_date ON posts(status, due_date);
 CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_is_pinned ON posts(is_pinned) WHERE is_pinned = true;
 CREATE INDEX IF NOT EXISTS idx_posts_batch ON posts(batch_id);
@@ -124,6 +125,8 @@ CREATE TABLE IF NOT EXISTS admin_login_attempts (
 -- Indexes for efficient rate limit queries
 CREATE INDEX IF NOT EXISTS idx_login_attempts_attempted_at ON admin_login_attempts(attempted_at DESC);
 CREATE INDEX IF NOT EXISTS idx_login_attempts_success ON admin_login_attempts(success) WHERE success = false;
+CREATE INDEX IF NOT EXISTS idx_login_attempts_success_time ON admin_login_attempts(success, attempted_at DESC) WHERE success = false;
+CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_success_time ON admin_login_attempts(ip, success, attempted_at DESC) WHERE success = false;
 CREATE INDEX IF NOT EXISTS idx_login_attempts_fingerprint ON admin_login_attempts(fingerprint) WHERE fingerprint IS NOT NULL;
 
 -- RLS: No public access — only service role can read/write

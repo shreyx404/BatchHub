@@ -24,7 +24,8 @@ BatchHub is built with a modern JAMstack architecture: a React SPA frontend host
 | **React Markdown** | 10.1 | Markdown rendering | Safe rendering of user-authored content with element filtering |
 | **React Hot Toast** | 2.5 | Toast notifications | Lightweight, customisable notification system styled with 0px sharp corners and theme CSS variables |
 | **date-fns** | 4.1 | Date utilities | Tree-shakeable date formatting, relative times, and comparisons |
-| **Cloudflare Turnstile** | v0 API | Invisible CAPTCHA / Anti-Bot | Free, privacy-focused bot defense loaded asynchronously without UX friction |
+| **Cloudflare Turnstile** | v0 API | Invisible CAPTCHA / Anti-Bot | Free, privacy-focused bot defense loaded lazily on `/admin` login without impacting student page load |
+| **Client SWR Cache** | Internal (`lib/cache.js`) | Caching & Request Deduplication | In-memory stale-while-revalidate caching, in-flight deduplication, and optimistic mutation syncing |
 | **Device Fingerprinting** | Internal | Hardware & Graphics Hashing | Zero-dependency canvas, WebGL, and hardware signals hashed via djb2 algorithm |
 | **Web Share & Clipboard** | Native Web APIs | Formatted Post Sharing | Native OS share sheet with automatic asynchronous clipboard copy fallback |
 

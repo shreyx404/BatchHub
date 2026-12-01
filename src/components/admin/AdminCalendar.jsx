@@ -27,10 +27,9 @@ export default function AdminCalendar() {
   const { posts, loading, error } = useCalendarPosts(year, month, { includeDrafts: true });
   const { subjects } = useSubjects();
 
-  const now = new Date();
-
   // Status counts for filter chips
   const statusCounts = useMemo(() => {
+    const now = new Date();
     let published = 0;
     let overdue = 0;
     let archived = 0;
@@ -56,10 +55,11 @@ export default function AdminCalendar() {
       archived,
       draft,
     };
-  }, [posts, now]);
+  }, [posts]);
 
   // Filter posts by subject, status, and viewMode
   const filteredPosts = useMemo(() => {
+    const now = new Date();
     return posts.filter((p) => {
       if (selectedSubject && p.subject_id !== selectedSubject) {
         return false;
@@ -82,7 +82,7 @@ export default function AdminCalendar() {
       }
       return true;
     });
-  }, [posts, selectedSubject, statusFilter, now, viewMode]);
+  }, [posts, selectedSubject, statusFilter, viewMode]);
 
   // Group posts by date key (YYYY-MM-DD)
   const postsByDate = useMemo(() => {

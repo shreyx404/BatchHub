@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BookMarked, ArrowLeft } from 'lucide-react';
 import Header from '../components/layout/Header';
@@ -11,27 +11,6 @@ import ErrorState from '../components/ui/ErrorState';
 import EmptyState from '../components/ui/EmptyState';
 import { useNotes } from '../hooks/useNotes';
 import { useSubjects } from '../hooks/useSubjects';
-
-/* ── Scroll Reveal Hook ── */
-function useScrollReveal() {
-  useEffect(() => {
-    const els = document.querySelectorAll('.scroll-reveal:not(.revealed)');
-    if (!els.length) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('revealed');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
-    );
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  });
-}
 
 export default function NotesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -63,7 +42,7 @@ export default function NotesPage() {
     searchTimerRef.current = setTimeout(() => {
       setDebouncedSearch(val);
       updateUrlParams(selectedSubject, val);
-    }, 300);
+    }, 150);
   }, [selectedSubject, updateUrlParams]);
 
   const filters = useMemo(
@@ -73,8 +52,6 @@ export default function NotesPage() {
 
   const { notes, loading, error, refetch } = useNotes(filters);
   const { subjects, loading: subjectsLoading } = useSubjects();
-
-  useScrollReveal();
 
   const isGlobalSearch = Boolean(debouncedSearch);
   const isSubjectView = Boolean(selectedSubject) && !isGlobalSearch;
@@ -120,10 +97,10 @@ export default function NotesPage() {
           </div>
 
           {/* ── Content Area ── */}
-          {error ? (
+          {error && !isFolderView ? (
             <ErrorState message={error} onRetry={refetch} />
           ) : (
-            <div className="scroll-reveal">
+            <div>
               {isFolderView && (
                 <>
                   <div className="section-divider mb-5 sm:mb-6">

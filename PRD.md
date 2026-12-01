@@ -43,7 +43,7 @@ College batches rely on WhatsApp groups to share assignments, deadlines, lab sch
 | F-01 | **Structured Feed** | Notices → Pinned → Deadline-sorted → General updates |
 | F-02 | **Deadline Banner** | Horizontal scrollable banner showing upcoming deadlines with countdown timers; urgent items (< 48h) are visually highlighted |
 | F-03 | **Dynamic Unpinning** | Posts with expired `pinned_until` duration or expired `due_date` automatically lose their pinned status client-side |
-| F-04 | **Search** | Debounced (300 ms) full-text search across title and content fields with `Ctrl + K` shortcut |
+| F-04 | **Search** | Debounced (150 ms) full-text search across title and content fields with `Ctrl + K` shortcut |
 | F-05 | **Filters** | Filter by content type (assignment, lab, notice, etc.) and by subject |
 | F-06 | **Post Detail Page** | Full Markdown rendering, tags (if legacy), direct resource links & attachments in defined order, and formatted share button |
 | F-07 | **Deep Links & Sharing** | Every post has a unique URL (`/post/:id`) shareable via native Web Share API with rich formatted text (`*<Title>*\n\n_BatchHub :_ ->\n<Link>`) and robust clipboard fallback |

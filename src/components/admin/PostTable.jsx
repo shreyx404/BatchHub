@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Edit2, Trash2, Archive, ArchiveRestore, Eye, ArrowUpDown, Calendar, Clock, Pin } from 'lucide-react';
 import { format } from 'date-fns';
@@ -7,7 +7,8 @@ import Badge from '../ui/Badge';
 import { LoadingSpinner } from '../ui/LoadingState';
 import EmptyState from '../ui/EmptyState';
 import Modal from '../ui/Modal';
-import { fetchAllPosts, updatePost, deletePost } from '../../lib/api';
+import { fetchAllPosts, peekAllPosts, updatePost, deletePost } from '../../lib/api';
+import { setCachedPost } from '../../lib/cache';
 import { POST_STATUSES } from '../../lib/constants';
 
 const SORT_OPTIONS = [
@@ -18,8 +19,8 @@ const SORT_OPTIONS = [
 export default function PostTable() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [posts, setPosts] = useState(() => peekAllPosts() || []);
+  const [loading, setLoading] = useState(() => !peekAllPosts());
   const statusParam = searchParams.get('status');
   const [statusFilter, setStatusFilter] = useState(statusParam || 'published');
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -44,82 +45,114 @@ export default function PostTable() {
     }
   };
 
-  const loadPosts = async () => {
-    try {
-      setLoading(true);
-      const data = await fetchAllPosts();
-      setPosts(data || []);
-    } catch (err) {
-      console.error('Error loading posts:', err);
-      toast.error(err.message || 'Failed to load posts');
-    } finally {
+  useEffect(() => {
+    let cancelled = false;
+    const cached = peekAllPosts();
+    if (cached) {
+      setPosts(cached);
       setLoading(false);
+    } else {
+      setLoading(true);
     }
-  };
 
-  useEffect(() => { loadPosts(); }, []);
+    fetchAllPosts()
+      .then((data) => {
+        if (!cancelled) setPosts(data || []);
+      })
+      .catch((err) => {
+        console.error('Error loading posts:', err);
+        if (!cancelled && !cached) toast.error(err.message || 'Failed to load posts');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-  const filteredPosts = statusFilter === 'all'
-    ? posts
-    : posts.filter((p) => p.status === statusFilter);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  /* ── Sorting logic ── */
-  const sortedPosts = [...filteredPosts].sort((a, b) => {
-    if (sortBy === 'due_date') {
-      const aHas = !!a.due_date;
-      const bHas = !!b.due_date;
+  const statusCounts = useMemo(() => {
+    const counts = { all: posts.length, published: 0, draft: 0, archived: 0 };
+    for (const p of posts) {
+      if (p.status in counts) counts[p.status]++;
+    }
+    return counts;
+  }, [posts]);
 
-      // Posts without deadlines appear at the very top
-      if (!aHas && !bHas) return new Date(b.created_at || 0) - new Date(a.created_at || 0);
-      if (!aHas) return -1;
-      if (!bHas) return 1;
+  const sortedPosts = useMemo(() => {
+    const filtered = statusFilter === 'all'
+      ? posts
+      : posts.filter((p) => p.status === statusFilter);
 
-      const diff = new Date(a.due_date) - new Date(b.due_date);
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'due_date') {
+        const aHas = !!a.due_date;
+        const bHas = !!b.due_date;
+
+        // Posts without deadlines appear at the very top
+        if (!aHas && !bHas) return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+        if (!aHas) return -1;
+        if (!bHas) return 1;
+
+        const diff = new Date(a.due_date) - new Date(b.due_date);
+        return sortDirection === 'asc' ? diff : -diff;
+      }
+
+      // Default: created_at
+      const diff = new Date(a.created_at || 0) - new Date(b.created_at || 0);
       return sortDirection === 'asc' ? diff : -diff;
-    }
-
-    // Default: created_at
-    const diff = new Date(a.created_at || 0) - new Date(b.created_at || 0);
-    return sortDirection === 'asc' ? diff : -diff;
-  });
+    });
+  }, [posts, statusFilter, sortBy, sortDirection]);
 
   const confirmArchive = async () => {
     if (!archiveTarget) return;
+    const target = archiveTarget;
+    const previousPosts = posts;
+    setArchiveTarget(null);
+    setPosts((prev) =>
+      prev.map((p) => (p.id === target.id ? { ...p, status: 'archived' } : p))
+    );
+
     try {
-      await updatePost(archiveTarget.id, { status: 'archived' });
-      setPosts((prev) =>
-        prev.map((p) => (p.id === archiveTarget.id ? { ...p, status: 'archived' } : p))
-      );
+      await updatePost(target.id, { status: 'archived' });
       toast.success('Post archived');
-      setArchiveTarget(null);
     } catch (err) {
       console.error('Error archiving post:', err);
+      setPosts(previousPosts);
       toast.error(err.message || 'Failed to archive post');
     }
   };
 
   const handleRestore = async (post) => {
+    const previousPosts = posts;
+    setPosts((prev) =>
+      prev.map((p) => (p.id === post.id ? { ...p, status: 'published' } : p))
+    );
+
     try {
       await updatePost(post.id, { status: 'published' });
-      setPosts((prev) =>
-        prev.map((p) => (p.id === post.id ? { ...p, status: 'published' } : p))
-      );
       toast.success('Post restored to published');
     } catch (err) {
       console.error('Error restoring post:', err);
+      setPosts(previousPosts);
       toast.error(err.message || 'Failed to restore post');
     }
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    const target = deleteTarget;
+    const previousPosts = posts;
+    setDeleteTarget(null);
+    setPosts((prev) => prev.filter((p) => p.id !== target.id));
+
     try {
-      await deletePost(deleteTarget.id);
-      setPosts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+      await deletePost(target.id);
       toast.success('Post deleted');
-      setDeleteTarget(null);
     } catch (err) {
       console.error('Error deleting post:', err);
+      setPosts(previousPosts);
       toast.error(err.message || 'Failed to delete post');
     }
   };
@@ -149,7 +182,7 @@ export default function PostTable() {
             >
               {s === 'all' ? 'All' : POST_STATUSES[s]?.label || s}
               <span className="ml-1 opacity-60">
-                ({s === 'all' ? posts.length : posts.filter((p) => p.status === s).length})
+                ({statusCounts[s] ?? 0})
               </span>
             </button>
           ))}
@@ -243,7 +276,10 @@ export default function PostTable() {
                 <ActionButton
                   icon={Edit2}
                   label="Edit Post"
-                  onClick={() => navigate(`/admin/edit/${post.id}`)}
+                  onClick={() => {
+                    setCachedPost(post);
+                    navigate(`/admin/edit/${post.id}`);
+                  }}
                 />
                 {post.status !== 'archived' ? (
                   <ActionButton

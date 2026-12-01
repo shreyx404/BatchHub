@@ -60,28 +60,46 @@ export default function AdminLogin({ onLogin }) {
       });
     };
 
-    // Wait for Turnstile script to load
-    if (window.turnstile) {
-      renderWidget();
-    } else {
-      const interval = setInterval(() => {
-        if (window.turnstile) {
-          clearInterval(interval);
+    let scriptPoll = null;
+    let scriptTimeout = null;
+    let cancelled = false;
+
+    const waitForTurnstile = () => {
+      if (window.turnstile) {
+        renderWidget();
+        return;
+      }
+
+      // Lazily inject Turnstile script only when AdminLogin mounts with a site key
+      const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      if (!document.querySelector(`script[src="${TURNSTILE_SRC}"]`)) {
+        const script = document.createElement('script');
+        script.src = TURNSTILE_SRC;
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+      }
+
+      scriptPoll = setInterval(() => {
+        if (!cancelled && window.turnstile) {
+          clearInterval(scriptPoll);
           renderWidget();
         }
-      }, 200);
+      }, 150);
+
       // Give up after 10 seconds — fail open
-      const timeout = setTimeout(() => {
-        clearInterval(interval);
-        setTurnstileReady(true);
+      scriptTimeout = setTimeout(() => {
+        clearInterval(scriptPoll);
+        if (!cancelled) setTurnstileReady(true);
       }, 10000);
-      return () => {
-        clearInterval(interval);
-        clearTimeout(timeout);
-      };
-    }
+    };
+
+    waitForTurnstile();
 
     return () => {
+      cancelled = true;
+      if (scriptPoll) clearInterval(scriptPoll);
+      if (scriptTimeout) clearTimeout(scriptTimeout);
       if (turnstileWidgetId.current !== null) {
         try { window.turnstile.remove(turnstileWidgetId.current); } catch {}
         turnstileWidgetId.current = null;

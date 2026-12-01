@@ -261,6 +261,37 @@ describe('Admin Serverless API (/api/admin) — Security & Rate Limiting Tests',
       assert.equal(result.statusCode, 400);
       assert.match(result.responseData?.error, /URL must begin with http:\/\/ or https:\/\//i);
     });
+
+    it('should invalidate warm IP session immediately when a wrong password is sent', async () => {
+      const testIp = '10.0.2.77';
+      // 1. Valid login warms the session IP
+      const { req: okReq, res: okRes } = createMockReqRes({
+        ip: testIp,
+        headers: { authorization: `Bearer ${TEST_ADMIN_PASSWORD}` },
+        body: { action: '__ping' },
+      });
+      await adminHandler(okReq, okRes);
+      assert.equal(okRes._getResult().statusCode, 200);
+
+      // 2. Subsequent wrong password must still be rejected and tracked up to 429
+      for (let i = 1; i <= 10; i++) {
+        const { req, res } = createMockReqRes({
+          ip: testIp,
+          headers: { authorization: `Bearer bad_${i}` },
+          body: { action: 'deletePost', payload: { id: 'x' } },
+        });
+        await adminHandler(req, res);
+        assert.equal(res._getResult().statusCode, 401);
+      }
+
+      const { req: blockedReq, res: blockedRes } = createMockReqRes({
+        ip: testIp,
+        headers: { authorization: `Bearer ${TEST_ADMIN_PASSWORD}` },
+        body: { action: 'deletePost', payload: { id: 'x' } },
+      });
+      await adminHandler(blockedReq, blockedRes);
+      assert.equal(blockedRes._getResult().statusCode, 429);
+    });
   });
 });
 

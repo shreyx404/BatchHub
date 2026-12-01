@@ -9,11 +9,11 @@ import Modal from '../ui/Modal';
 import { LoadingSpinner } from '../ui/LoadingState';
 import EmptyState from '../ui/EmptyState';
 import { useSubjects } from '../../hooks/useSubjects';
-import { fetchAllNotes, createNote, updateNote, deleteNote } from '../../lib/api';
+import { fetchAllNotes, peekAllNotes, createNote, updateNote, deleteNote } from '../../lib/api';
 
 export default function NotesManager() {
-  const [notes, setNotes] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [notes, setNotes] = useState(() => peekAllNotes() || []);
+  const [loading, setLoading] = useState(() => !peekAllNotes());
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -26,20 +26,30 @@ export default function NotesManager() {
 
   const { subjects, loading: subjectsLoading } = useSubjects();
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchAllNotes();
-      setNotes(data || []);
-    } catch (err) {
-      toast.error(err.message || 'Failed to load notes');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    load();
+    let cancelled = false;
+    const cached = peekAllNotes();
+    if (cached) {
+      setNotes(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    fetchAllNotes()
+      .then((data) => {
+        if (!cancelled) setNotes(data || []);
+      })
+      .catch((err) => {
+        if (!cancelled && !cached) toast.error(err.message || 'Failed to load notes');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   /* ── Note Count per Subject ── */
@@ -174,14 +184,15 @@ export default function NotesManager() {
     setSaving(true);
     try {
       if (editTarget) {
-        await updateNote(editTarget.id, payload);
+        const updated = await updateNote(editTarget.id, payload);
+        setNotes((prev) => prev.map((n) => (n.id === editTarget.id ? updated : n)));
         toast.success('Note updated');
       } else {
-        await createNote(payload);
+        const created = await createNote(payload);
+        setNotes((prev) => [created, ...prev]);
         toast.success('Note created');
       }
       closeForm();
-      load();
     } catch (err) {
       toast.error(err.message || 'Failed to save note');
     } finally {
@@ -191,12 +202,16 @@ export default function NotesManager() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    const target = deleteTarget;
+    const previousNotes = notes;
+    setDeleteTarget(null);
+    setNotes((prev) => prev.filter((n) => n.id !== target.id));
+
     try {
-      await deleteNote(deleteTarget.id);
+      await deleteNote(target.id);
       toast.success('Note deleted');
-      setDeleteTarget(null);
-      load();
     } catch (err) {
+      setNotes(previousNotes);
       toast.error(err.message || 'Failed to delete note');
     }
   };

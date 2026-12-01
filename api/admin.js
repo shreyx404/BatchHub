@@ -86,44 +86,73 @@ async function verifyTurnstileToken(token, ip) {
   }
 }
 
-// ── Global & Persistent rate limiters via Supabase ─────────────
-async function checkGlobalRateLimit(supabase) {
-  try {
-    const cutoff = new Date(Date.now() - WINDOW_MS).toISOString();
-    const { count, error } = await supabase
-      .from('admin_login_attempts')
-      .select('*', { count: 'exact', head: true })
-      .eq('success', false)
-      .gte('attempted_at', cutoff);
+// ── Reusable Supabase client (reused across warm serverless invocations) ──
+let cachedSupabase = { url: null, key: null, client: null };
 
-    if (error) {
-      console.error('Global rate limit check error:', error);
-      return false; // Fail open
-    }
-    return (count || 0) >= GLOBAL_MAX_ATTEMPTS_PER_DAY;
-  } catch {
-    return false; // Fail open
+function getSupabaseClient() {
+  const url = process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  if (cachedSupabase.client && cachedSupabase.url === url && cachedSupabase.key === key) {
+    return cachedSupabase.client;
   }
+  cachedSupabase = { url, key, client: createClient(url, key) };
+  return cachedSupabase.client;
 }
 
-async function isPersistentIpRateLimited(supabase, ip) {
-  if (!supabase || !ip || ip === 'unknown') return false;
+// ── Warm verified-IP cache (skips redundant rate-limit DB reads on authenticated CRUD) ──
+const VERIFIED_IP_TTL_MS = 60 * 1000; // 60 seconds
+const verifiedSessionIps = new Map();
+
+function isVerifiedIpWarm(ip) {
+  if (!ip || ip === 'unknown') return false;
+  const expiresAt = verifiedSessionIps.get(ip);
+  if (!expiresAt) return false;
+  if (Date.now() > expiresAt) {
+    verifiedSessionIps.delete(ip);
+    return false;
+  }
+  return true;
+}
+
+function markVerifiedIpWarm(ip) {
+  if (!ip || ip === 'unknown') return;
+  verifiedSessionIps.set(ip, Date.now() + VERIFIED_IP_TTL_MS);
+}
+
+function clearVerifiedIp(ip) {
+  if (ip) verifiedSessionIps.delete(ip);
+}
+
+// ── Global & Persistent rate limiters via Supabase (single combined query) ──
+async function checkPersistentRateLimits(supabase, ip) {
+  if (!supabase) return { ipLimited: false, globalLimited: false, ipFailedCount: 0 };
   try {
     const cutoff = new Date(Date.now() - WINDOW_MS).toISOString();
-    const { count, error } = await supabase
+    const { data, error } = await supabase
       .from('admin_login_attempts')
-      .select('*', { count: 'exact', head: true })
-      .eq('ip', ip)
+      .select('ip')
       .eq('success', false)
-      .gte('attempted_at', cutoff);
+      .gte('attempted_at', cutoff)
+      .limit(GLOBAL_MAX_ATTEMPTS_PER_DAY);
 
     if (error) {
-      console.error('Persistent IP rate limit check error:', error);
-      return false;
+      console.error('Persistent rate limit check error:', error);
+      return { ipLimited: false, globalLimited: false, ipFailedCount: 0 }; // Fail open
     }
-    return (count || 0) >= MAX_ATTEMPTS_PER_IP;
+
+    const rows = data || [];
+    const ipFailedCount = ip && ip !== 'unknown'
+      ? rows.reduce((acc, row) => (row.ip === ip ? acc + 1 : acc), 0)
+      : 0;
+
+    return {
+      ipLimited: ipFailedCount >= MAX_ATTEMPTS_PER_IP,
+      globalLimited: rows.length >= GLOBAL_MAX_ATTEMPTS_PER_DAY,
+      ipFailedCount,
+    };
   } catch {
-    return false;
+    return { ipLimited: false, globalLimited: false, ipFailedCount: 0 }; // Fail open
   }
 }
 
@@ -229,24 +258,29 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Admin authentication is not configured on the server.' });
   }
 
-  // Initialize Supabase early — needed for persistent rate limit checks and logging
-  const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
-  const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  let supabase = null;
+  // Reuse cached Supabase client across warm serverless invocations
+  const supabase = getSupabaseClient();
+  const isPasswordValid = Boolean(authHeader && timingSafeCompare(authHeader, `Bearer ${adminPassword}`));
 
-  if (SUPABASE_URL && SUPABASE_SERVICE_KEY) {
-    supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+  // Skip persistent DB rate-limit read only on already-verified warm sessions for CRUD actions
+  // (Always check on __ping logins, on cold starts, and on invalid passwords)
+  let ipFailedCountFromDb = 0;
+  const shouldCheckPersistentLimits =
+    supabase && (!isPasswordValid || action === '__ping' || !isVerifiedIpWarm(clientIp));
 
-    // Check persistent per-IP rate limit across serverless instances
-    const ipPersistentLimited = await isPersistentIpRateLimited(supabase, clientIp);
-    if (ipPersistentLimited) {
+  if (shouldCheckPersistentLimits) {
+    const { ipLimited, globalLimited, ipFailedCount } = await checkPersistentRateLimits(supabase, clientIp);
+    ipFailedCountFromDb = ipFailedCount;
+
+    if (ipLimited) {
+      clearVerifiedIp(clientIp);
       res.setHeader('Retry-After', '86400');
       return res.status(429).json({ error: 'Too many failed attempts (10/10). Account locked for 24 hours. Please try again later.' });
     }
 
     // ── Layer 5: Global site-wide rate limit (Supabase persistent) ──
-    const globalLimited = await checkGlobalRateLimit(supabase);
     if (globalLimited) {
+      clearVerifiedIp(clientIp);
       res.setHeader('Retry-After', '86400');
       return res.status(429).json({
         error: `Admin login is temporarily disabled due to excessive failed attempts across the site (${GLOBAL_MAX_ATTEMPTS_PER_DAY}/day limit reached). Please try again later.`
@@ -254,7 +288,8 @@ export default async function handler(req, res) {
     }
   }
 
-  if (!authHeader || !timingSafeCompare(authHeader, `Bearer ${adminPassword}`)) {
+  if (!isPasswordValid) {
+    clearVerifiedIp(clientIp);
     // Record failure across all tracking layers
     recordIpFailedAttempt(clientIp);
     recordFingerprintFailedAttempt(fingerprint);
@@ -264,19 +299,10 @@ export default async function handler(req, res) {
       await logLoginAttempt(supabase, { ip: clientIp, fingerprint, success: false });
     }
 
-    let failedCount = failedAttempts.get(clientIp)?.count || 1;
-    if (supabase && clientIp !== 'unknown') {
-      try {
-        const cutoff = new Date(Date.now() - WINDOW_MS).toISOString();
-        const { count } = await supabase
-          .from('admin_login_attempts')
-          .select('*', { count: 'exact', head: true })
-          .eq('ip', clientIp)
-          .eq('success', false)
-          .gte('attempted_at', cutoff);
-        if (count && count > failedCount) failedCount = count;
-      } catch {}
-    }
+    const failedCount = Math.max(
+      failedAttempts.get(clientIp)?.count || 1,
+      supabase && clientIp !== 'unknown' ? ipFailedCountFromDb + 1 : 0
+    );
 
     const remaining = Math.max(0, MAX_ATTEMPTS_PER_IP - failedCount);
     return res.status(401).json({
@@ -289,15 +315,14 @@ export default async function handler(req, res) {
   // ── Auth successful ──
   clearIpFailedAttempts(clientIp);
   clearFingerprintFailedAttempts(fingerprint);
+  markVerifiedIpWarm(clientIp);
 
-  // Log success and clean up old entries
-  if (supabase) {
-    await logLoginAttempt(supabase, { ip: clientIp, fingerprint, success: true });
-    cleanupOldAttempts(supabase); // Fire-and-forget cleanup
-  }
-
-  // If this was an auth ping / login check, return success immediately
+  // Only log login attempts & trigger cleanup during actual login (__ping), not on every CRUD call
   if (action === '__ping') {
+    if (supabase) {
+      await logLoginAttempt(supabase, { ip: clientIp, fingerprint, success: true });
+      cleanupOldAttempts(supabase); // Fire-and-forget cleanup
+    }
     return res.status(200).json({ data: { authenticated: true } });
   }
 
@@ -353,35 +378,40 @@ export default async function handler(req, res) {
     }
   }
 
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
-    return res.status(500).json({ error: 'Server missing Supabase keys.' });
-  }
-
-
   if (!supabase) {
-    supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    return res.status(500).json({ error: 'Server missing Supabase keys.' });
   }
 
   try {
     let result;
     switch (action) {
       case 'getAllPosts': {
-        const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-        try {
-          await supabase
-            .from('posts')
-            .update({ status: 'archived' })
-            .eq('status', 'published')
-            .not('due_date', 'is', null)
-            .lt('due_date', cutoff);
-        } catch (err) {
-          console.error('[getAllPosts] Auto-archive check error:', err);
-        }
-
         result = await supabase
           .from('posts')
           .select('*, subjects(*)')
           .order('created_at', { ascending: false });
+
+        if (!result.error && Array.isArray(result.data)) {
+          const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+          const expiredIds = [];
+          for (let i = 0; i < result.data.length; i++) {
+            const post = result.data[i];
+            if (post.status === 'published' && post.due_date && new Date(post.due_date).getTime() < cutoffMs) {
+              expiredIds.push(post.id);
+              result.data[i] = { ...post, status: 'archived' };
+            }
+          }
+          if (expiredIds.length > 0) {
+            try {
+              await supabase
+                .from('posts')
+                .update({ status: 'archived' })
+                .in('id', expiredIds);
+            } catch (err) {
+              console.error('[getAllPosts] Auto-archive check error:', err);
+            }
+          }
+        }
         break;
       }
       case 'getPost': {
@@ -464,7 +494,7 @@ export default async function handler(req, res) {
         } else if (payload?.includeDrafts) {
           query = query.in('status', ['published', 'archived', 'draft']);
         } else {
-          query = query.in('status', ['published', 'archived', 'draft']);
+          query = query.in('status', ['published', 'archived']);
         }
 
         if (payload?.start) query = query.gte('due_date', payload.start);

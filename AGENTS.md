@@ -28,7 +28,8 @@ src/
 │   └── ThemeContext.jsx  # ThemeProvider + useTheme() — persistent dark/light/system theme state
 ├── lib/
 │   ├── supabase.js       # Supabase client init (returns null if not configured)
-│   ├── api.js            # ALL data fetching — dual-mode (Supabase + demo fallback)
+│   ├── cache.js          # Client SWR cache, in-flight request deduplication & mutation sync
+│   ├── api.js            # ALL data fetching — dual-mode (Supabase + demo fallback) with caching
 │   ├── constants.js      # Content types, statuses, app metadata, sort options, default material URL
 │   ├── demoData.js       # In-memory mock data & settings for demo mode
 │   └── fingerprint.js    # Client device fingerprinting (hardware & canvas hashing)

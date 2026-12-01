@@ -13,7 +13,7 @@ const COLOR_PRESETS = [
 ];
 
 export default function SubjectManager() {
-  const { subjects, loading, refetch } = useSubjects();
+  const { subjects, loading, setSubjects } = useSubjects();
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -46,14 +46,21 @@ export default function SubjectManager() {
     setSaving(true);
     try {
       if (editTarget) {
-        await updateSubject(editTarget.id, form);
+        const updated = await updateSubject(editTarget.id, form);
+        setSubjects((prev) =>
+          prev
+            .map((s) => (s.id === editTarget.id ? updated : s))
+            .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+        );
         toast.success('Subject updated');
       } else {
-        await createSubject(form);
+        const created = await createSubject(form);
+        setSubjects((prev) =>
+          [...prev, created].sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+        );
         toast.success('Subject created');
       }
       closeForm();
-      refetch();
     } catch (err) {
       toast.error(err.message || 'Failed to save');
     } finally {
@@ -63,12 +70,16 @@ export default function SubjectManager() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    const target = deleteTarget;
+    const previousSubjects = subjects;
+    setDeleteTarget(null);
+    setSubjects((prev) => prev.filter((s) => s.id !== target.id));
+
     try {
-      await deleteSubject(deleteTarget.id);
+      await deleteSubject(target.id);
       toast.success('Subject deleted');
-      setDeleteTarget(null);
-      refetch();
     } catch (err) {
+      setSubjects(previousSubjects);
       toast.error(err.message || 'Failed to delete');
     }
   };

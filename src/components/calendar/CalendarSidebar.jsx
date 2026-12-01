@@ -31,12 +31,12 @@ export default function CalendarSidebar({
     });
   }, [selectedPosts]);
 
-  const now = new Date();
-  const weekFromNow = addDays(now, 7);
   const selectedDateKey = selectedDate;
 
   // Upcoming in 7 days from today (excluding posts on the selected date to avoid duplication)
   const upcomingPosts = useMemo(() => {
+    const now = new Date();
+    const weekFromNow = addDays(now, 7);
     return allPosts
       .filter((p) => {
         if (!p.due_date || p.status === 'archived' || p.status === 'draft') return false;
@@ -45,7 +45,7 @@ export default function CalendarSidebar({
         return d > now && d <= weekFromNow && key !== selectedDateKey;
       })
       .sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
-  }, [allPosts, now, weekFromNow, selectedDateKey]);
+  }, [allPosts, selectedDateKey]);
 
   return (
     <div id="calendar-inspector-target" className="flex flex-col gap-4 sm:gap-5 scroll-mt-20">

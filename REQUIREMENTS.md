@@ -17,7 +17,7 @@
 | FR-002a | Typographic countdown cards in Deadline Banner displaying live-ticking DD:HH:MM numeric blocks with count-pulse animations | P0 | ✅ Implemented |
 | FR-003 | Visually highlight urgent deadlines (< 48 hours remaining) with inverted styling | P0 | ✅ Implemented |
 | FR-004 | Automatically unpin posts whose `pinned_until` duration or `due_date` has passed (client-side dynamic unpinning) | P1 | ✅ Implemented |
-| FR-005 | Provide debounced search (300 ms) across `title` and `content` fields with `Ctrl + K` shortcut | P0 | ✅ Implemented |
+| FR-005 | Provide debounced search (150 ms) across `title` and `content` fields with `Ctrl + K` shortcut | P0 | ✅ Implemented |
 | FR-006 | Allow filtering by content type (assignment, lab, notice, deadline, resource, important) | P0 | ✅ Implemented |
 | FR-007 | Allow filtering by subject | P0 | ✅ Implemented |
 | FR-008 | Collapse structured sections into a flat list when any filter or search is active | P1 | ✅ Implemented |
@@ -171,7 +171,7 @@
 |----|-------------|--------|
 | NFR-001 | First Contentful Paint | < 1.5s on 4G |
 | NFR-002 | Bundle size (gzipped) | < 150 KB (with route code splitting) |
-| NFR-003 | Search debounce latency | 300 ms |
+| NFR-003 | Search debounce latency | 150 ms |
 | NFR-004 | Serverless function cold start | < 500 ms |
 
 ### 2.2 Security

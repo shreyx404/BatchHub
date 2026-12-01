@@ -22,6 +22,9 @@ export default function Header() {
             <img
               src="/batchhub-icon.png"
               alt={APP_NAME}
+              width="32"
+              height="32"
+              decoding="async"
               className="w-full h-full object-contain p-0.5"
             />
           </div>

@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Routes, Route, useNavigate, useParams } from 'react-router-dom';
 import { Menu, FileText, BookOpen, Plus, TrendingUp, Eye, Archive, FolderOpen } from 'lucide-react';
 import ThemeToggle from '../components/ui/ThemeToggle';
@@ -19,8 +19,14 @@ import PostGrid from '../components/posts/PostGrid';
 import LoadingState from '../components/ui/LoadingState';
 import ErrorState from '../components/ui/ErrorState';
 import { useAdmin } from '../hooks/useAdmin';
-import { usePosts, useUpcomingDeadlines } from '../hooks/usePosts';
-import { fetchAllPosts, fetchPost } from '../lib/api';
+import {
+  AUTO_ARCHIVE_CUTOFF_MS,
+  fetchAllPosts,
+  fetchPost,
+  peekAllPosts,
+  peekPost,
+} from '../lib/api';
+import { subscribeCache } from '../lib/cache';
 import { useSubjects } from '../hooks/useSubjects';
 
 export default function AdminPage() {
@@ -86,35 +92,107 @@ export default function AdminPage() {
 
 /* ── Dashboard Home ── */
 function AdminDashboard() {
-  const [stats, setStats] = useState({ total: 0, published: 0, draft: 0, archived: 0 });
+  const [allPosts, setAllPosts] = useState(() => peekAllPosts() || []);
+  const [postsLoading, setPostsLoading] = useState(() => !peekAllPosts());
+  const [postsError, setPostsError] = useState(null);
+  const forceRefreshRef = useRef(false);
+  const [refreshTick, setRefreshTick] = useState(0);
   const { subjects } = useSubjects();
   const navigate = useNavigate();
 
+  const refetch = useCallback(() => {
+    forceRefreshRef.current = true;
+    setRefreshTick((t) => t + 1);
+  }, []);
+
+  useEffect(() => {
+    return subscribeCache('posts', () => setRefreshTick((t) => t + 1));
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    fetchAllPosts()
-      .then((posts) => {
-        if (!cancelled && posts) {
-          setStats({
-            total: posts.length,
-            published: posts.filter((p) => p.status === 'published').length,
-            draft: posts.filter((p) => p.status === 'draft').length,
-            archived: posts.filter((p) => p.status === 'archived').length,
-          });
+    const forceRefresh = forceRefreshRef.current;
+    forceRefreshRef.current = false;
+
+    const cached = !forceRefresh ? peekAllPosts() : null;
+    if (cached) {
+      setAllPosts(cached);
+      setPostsLoading(false);
+    } else if (!allPosts.length) {
+      setPostsLoading(true);
+    }
+
+    fetchAllPosts({ forceRefresh })
+      .then((data) => {
+        if (!cancelled) {
+          setAllPosts(data || []);
+          setPostsError(null);
         }
       })
       .catch((err) => {
         console.error('Failed to load dashboard stats:', err);
+        if (!cancelled && !cached) setPostsError(err.message || 'Failed to load dashboard');
+      })
+      .finally(() => {
+        if (!cancelled) setPostsLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refreshTick]);
 
-  /* ── Student feed data (same hooks students use) ── */
-  const { posts, loading: postsLoading, error: postsError, refetch } = usePosts({});
-  const { deadlines, loading: deadlinesLoading } = useUpcomingDeadlines();
+  const stats = useMemo(() => ({
+    total: allPosts.length,
+    published: allPosts.filter((p) => p.status === 'published').length,
+    draft: allPosts.filter((p) => p.status === 'draft').length,
+    archived: allPosts.filter((p) => p.status === 'archived').length,
+  }), [allPosts]);
+
+  // Derive student feed preview & upcoming deadlines from the single fetchAllPosts() response
+  const { posts, deadlines } = useMemo(() => {
+    const now = new Date();
+    const archiveCutoff = new Date(now.getTime() - AUTO_ARCHIVE_CUTOFF_MS);
+
+    const active = allPosts
+      .filter((p) => {
+        if (p.status !== 'published') return false;
+        if (p.due_date && new Date(p.due_date) < archiveCutoff) return false;
+        return true;
+      })
+      .map((post) => {
+        if (post.is_pinned) {
+          if (post.pinned_until && new Date(post.pinned_until) < now) {
+            return { ...post, is_pinned: false };
+          }
+          if (!post.pinned_until && post.due_date && new Date(post.due_date) < now) {
+            return { ...post, is_pinned: false };
+          }
+        }
+        return post;
+      })
+      .sort((a, b) => {
+        if (a.is_pinned !== b.is_pinned) return b.is_pinned ? 1 : -1;
+        if (a.due_date && b.due_date) {
+          const diff = new Date(a.due_date) - new Date(b.due_date);
+          if (diff !== 0) return diff;
+          return new Date(a.created_at) - new Date(b.created_at);
+        }
+        if (a.due_date && !b.due_date) return -1;
+        if (!a.due_date && b.due_date) return 1;
+        return new Date(a.created_at) - new Date(b.created_at);
+      });
+
+    const nowMs = now.getTime();
+    const upcoming = active
+      .filter((p) => p.due_date && new Date(p.due_date).getTime() > nowMs)
+      .sort((a, b) => new Date(a.due_date) - new Date(b.due_date))
+      .slice(0, 10);
+
+    return { posts: active, deadlines: upcoming };
+  }, [allPosts]);
+
+  const deadlinesLoading = postsLoading;
 
   // Categorise posts exactly like HomePage's structured view
   const { noticePosts, pinnedPosts, withDeadline, withoutDeadline } = useMemo(() => {
@@ -333,19 +411,26 @@ function QuickAction({ icon: Icon, label, description, onClick }) {
 /* ── Edit Post Wrapper ── */
 function EditPostWrapper() {
   const { id } = useParams();
-  const [post, setPost] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [post, setPost] = useState(() => peekPost(id));
+  const [loading, setLoading] = useState(() => !peekPost(id));
   const navigate = useNavigate();
 
   useEffect(() => {
     let cancelled = false;
+    const cached = peekPost(id);
+    if (cached) {
+      setPost(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
 
     fetchPost(id)
       .then((data) => {
         if (!cancelled) setPost(data);
       })
       .catch(() => {
-        if (!cancelled) navigate('/admin/posts');
+        if (!cancelled && !cached) navigate('/admin/posts');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

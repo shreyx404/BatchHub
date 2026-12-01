@@ -11,6 +11,7 @@ console.log('====================================================\n');
 
 const testFiles = [
   path.join(__dirname, 'unit/fingerprint.test.js'),
+  path.join(__dirname, 'unit/cache.test.js'),
   path.join(__dirname, 'unit/api.test.js'),
   path.join(__dirname, 'security/admin-api.test.js'),
   path.join(__dirname, 'security/cron-auto-archive.test.js'),

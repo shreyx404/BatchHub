@@ -1,55 +1,86 @@
+import { memo, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, Link as LinkIcon, ArrowUpRight, Pin } from 'lucide-react';
 import { formatDistanceToNow, format, isPast, differenceInHours } from 'date-fns';
 import Badge from '../ui/Badge';
-import { CONTENT_TYPES } from '../../lib/constants';
 
-export default function PostCard({ post }) {
-  const typeConfig = CONTENT_TYPES[post.type];
+let postPagePrefetched = false;
+function prefetchPostPage() {
+  if (postPagePrefetched) return;
+  postPagePrefetched = true;
+  import('../../pages/PostPage').catch(() => {
+    postPagePrefetched = false;
+  });
+}
+
+function PostCard({ post }) {
   const hasDueDate = !!post.due_date;
-  const dueDate = hasDueDate ? new Date(post.due_date) : null;
-  const isOverdue = dueDate && isPast(dueDate);
-  const isUrgent = dueDate && !isOverdue && differenceInHours(dueDate, new Date()) < 48;
   const linkCount = post.links?.length || 0;
 
   const subjectColor = post.subjects?.color || null;
   const hoverBorderColor = subjectColor || 'var(--color-amber)';
   const hoverGlowColor = subjectColor ? `${subjectColor}55` : 'var(--color-amber-glow)';
+  const hoverTintColor = subjectColor ? `${subjectColor}08` : 'rgba(212, 165, 116, 0.04)';
 
-  const cleanPreview = post.content
-    ? post.content
-        .replace(/```[\s\S]*?```/g, '') // remove multi-line code blocks
-        .replace(/`([^`]+)`/g, '$1') // remove inline code formatting
-        .replace(/!\[.*?\]\(.*?\)/g, '') // remove images
-        .replace(/\[(.*?)\]\(.*?\)/g, '$1') // remove links keep text
-        .replace(/^[#>*_\-+]+\s+/gm, '') // remove heading/quote/bullet starts
-        .replace(/^\d+\.\s+/gm, '') // remove numbered list prefixes
-        .replace(/[*_~`#|]/g, '') // remove inline markdown symbols
-        .replace(/\s+/g, ' ')
-        .trim()
-        .substring(0, 160)
-    : '';
+  const { isOverdue, isUrgent, dueText, relativeDueText } = useMemo(() => {
+    if (!hasDueDate) {
+      return { isOverdue: false, isUrgent: false, dueText: '', relativeDueText: '' };
+    }
+    const d = new Date(post.due_date);
+    const overdue = isPast(d);
+    const urgent = !overdue && differenceInHours(d, new Date()) < 48;
+    const formatted = format(d, 'dd MMM · h:mm a');
+    return {
+      isOverdue: overdue,
+      isUrgent: urgent,
+      dueText: overdue ? `Overdue: ${formatted}` : `Due: ${formatted}`,
+      relativeDueText: `(${formatDistanceToNow(d, { addSuffix: true })})`,
+    };
+  }, [hasDueDate, post.due_date]);
+
+  const createdLabel = useMemo(() => {
+    if (hasDueDate || !post.created_at) return '';
+    return format(new Date(post.created_at), 'dd MMM yyyy');
+  }, [hasDueDate, post.created_at]);
+
+  const cleanPreview = useMemo(() => {
+    if (!post.content) return '';
+    return post.content
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/!\[.*?\]\(.*?\)/g, '')
+      .replace(/\[(.*?)\]\(.*?\)/g, '$1')
+      .replace(/^[#>*_\-+]+\s+/gm, '')
+      .replace(/^\d+\.\s+/gm, '')
+      .replace(/[*_~`#|]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .substring(0, 160);
+  }, [post.content]);
 
   return (
     <Link
       to={`/post/${post.id}`}
-      className="group block relative pl-5 sm:pl-7 py-5 sm:py-7 border-l border-[var(--color-border)] transition-all duration-300 hover:-translate-y-0.5 hover:translate-x-0.5 active:bg-[var(--color-surface-3)]"
+      onMouseEnter={prefetchPostPage}
+      onFocus={prefetchPostPage}
+      className="group block relative pl-5 sm:pl-7 py-5 sm:py-7 border-l border-[var(--color-border)] transition-transform duration-200 hover:-translate-y-0.5 hover:translate-x-0.5 active:bg-[var(--color-surface-3)]"
       style={{
         '--hover-border-color': hoverBorderColor,
         '--hover-glow-color': hoverGlowColor,
-        backgroundImage: 'linear-gradient(90deg, transparent, transparent)',
-        transition: 'background-image 0.5s ease, transform 0.3s ease, background-color 0.3s ease',
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.backgroundImage = `linear-gradient(90deg, ${subjectColor ? subjectColor + '08' : 'rgba(212, 165, 116, 0.04)'}, transparent 70%)`;
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.backgroundImage = 'linear-gradient(90deg, transparent, transparent)';
+        '--hover-tint-color': hoverTintColor,
       }}
     >
+      {/* Pure CSS hover tint overlay */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        style={{
+          backgroundImage: 'linear-gradient(90deg, var(--hover-tint-color), transparent 70%)',
+        }}
+      />
+
       {/* Ledger Node Marker */}
-      <div 
-        className={`absolute left-[-4px] top-[26px] sm:top-[34px] w-[7px] h-[7px] transition-colors duration-300 group-hover:bg-[var(--hover-border-color)] ${
+      <div
+        className={`absolute left-[-4px] top-[26px] sm:top-[34px] w-[7px] h-[7px] transition-colors duration-200 group-hover:bg-[var(--hover-border-color)] ${
           isUrgent ? 'bg-[var(--color-amber)]' : 'bg-[var(--color-border-light)]'
         }`}
         style={{
@@ -58,15 +89,15 @@ export default function PostCard({ post }) {
         }}
       />
       {/* Ledger glowing line overlay */}
-      <div 
-        className="absolute left-[-1px] top-0 bottom-0 w-[1px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+      <div
+        className="absolute left-[-1px] top-0 bottom-0 w-[1px] opacity-0 group-hover:opacity-100 transition-opacity duration-200"
         style={{
           backgroundColor: hoverBorderColor,
           boxShadow: subjectColor ? `0 0 8px ${subjectColor}` : '0 0 8px var(--color-amber-glow)',
         }}
       />
 
-      <div className="flex flex-col gap-3 sm:gap-4">
+      <div className="relative flex flex-col gap-3 sm:gap-4">
         {/* Badges row */}
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
           <Badge type={post.type} />
@@ -80,7 +111,7 @@ export default function PostCard({ post }) {
         </div>
 
         {/* Title — Playfair Display, generous size, tight leading */}
-        <h3 className="font-display font-medium text-[1.35rem] xs:text-[1.5rem] sm:text-[2rem] text-[var(--color-text)] transition-colors duration-500 leading-[1.12] tracking-[-0.015em] group-hover:text-[var(--hover-border-color)]">
+        <h3 className="font-display font-medium text-[1.35rem] xs:text-[1.5rem] sm:text-[2rem] text-[var(--color-text)] transition-colors duration-300 leading-[1.12] tracking-[-0.015em] group-hover:text-[var(--hover-border-color)]">
           {post.title}
         </h3>
 
@@ -104,19 +135,17 @@ export default function PostCard({ post }) {
                 }`}
               >
                 <Clock size={11} />
-                {isOverdue
-                  ? `Overdue: ${format(dueDate, 'dd MMM · h:mm a')}`
-                  : `Due: ${format(dueDate, 'dd MMM · h:mm a')}`}
+                {dueText}
                 <span className="hidden sm:inline text-[var(--color-text-dim)]">
-                  ({formatDistanceToNow(dueDate, { addSuffix: true })})
+                  {relativeDueText}
                 </span>
               </span>
             )}
 
             {/* Created date */}
-            {!hasDueDate && post.created_at && (
+            {createdLabel && (
               <span className="flex items-center gap-1.5 text-[var(--color-text-dim)]">
-                {format(new Date(post.created_at), 'dd MMM yyyy')}
+                {createdLabel}
               </span>
             )}
 
@@ -131,10 +160,12 @@ export default function PostCard({ post }) {
 
           <ArrowUpRight
             size={14}
-            className="text-[var(--color-border-light)] group-hover:text-[var(--hover-border-color)] transition-all duration-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0"
+            className="text-[var(--color-border-light)] group-hover:text-[var(--hover-border-color)] transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0"
           />
         </div>
       </div>
     </Link>
   );
 }
+
+export default memo(PostCard);

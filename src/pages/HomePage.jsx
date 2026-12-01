@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
@@ -13,28 +13,6 @@ import ErrorState from '../components/ui/ErrorState';
 import { usePosts, useUpcomingDeadlines } from '../hooks/usePosts';
 import { useSubjects } from '../hooks/useSubjects';
 import { APP_NAME, APP_TAGLINE } from '../lib/constants';
-import { autoArchiveExpiredPosts } from '../lib/api';
-
-/* ── Scroll Reveal Hook ── */
-function useScrollReveal() {
-  useEffect(() => {
-    const els = document.querySelectorAll('.scroll-reveal:not(.revealed)');
-    if (!els.length) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('revealed');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
-    );
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  });
-}
 
 export default function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -50,11 +28,6 @@ export default function HomePage() {
   const [selectedSubject, setSelectedSubject] = useState(initialSubject);
 
   const searchTimerRef = useRef(null);
-
-  // Opportunistic auto-archive on feed mount
-  useEffect(() => {
-    autoArchiveExpiredPosts().catch(() => {});
-  }, []);
 
   // Helper to sync state to URL
   const updateUrlParams = useCallback((type, subject, query) => {
@@ -81,7 +54,7 @@ export default function HomePage() {
     searchTimerRef.current = setTimeout(() => {
       setDebouncedSearch(val);
       updateUrlParams(selectedType, selectedSubject, val);
-    }, 300);
+    }, 150);
   }, [selectedType, selectedSubject, updateUrlParams]);
 
   const filters = useMemo(
@@ -89,12 +62,26 @@ export default function HomePage() {
     [selectedType, selectedSubject, debouncedSearch]
   );
 
-  const { posts, loading, error, refetch } = usePosts(filters);
-  const { deadlines, loading: deadlinesLoading } = useUpcomingDeadlines();
-  const { subjects } = useSubjects();
-
   // Only show structured sections when no filters are active
   const showStructured = !selectedType && !selectedSubject && !debouncedSearch;
+
+  const { posts, loading, error, refetch } = usePosts(filters);
+  // When unfiltered, derive upcoming deadlines directly from `posts` to avoid a duplicate DB round trip
+  const { deadlines: fetchedDeadlines, loading: fetchedDeadlinesLoading } = useUpcomingDeadlines({
+    enabled: !showStructured,
+  });
+  const { subjects } = useSubjects();
+
+  const deadlines = useMemo(() => {
+    if (!showStructured) return fetchedDeadlines;
+    const nowMs = Date.now();
+    return posts
+      .filter((p) => p.status === 'published' && p.due_date && new Date(p.due_date).getTime() > nowMs)
+      .sort((a, b) => new Date(a.due_date) - new Date(b.due_date))
+      .slice(0, 10);
+  }, [showStructured, posts, fetchedDeadlines]);
+
+  const deadlinesLoading = showStructured ? loading : fetchedDeadlinesLoading;
 
   // Live stats for hero
   const stats = useMemo(() => {
@@ -153,9 +140,6 @@ export default function HomePage() {
     return { noticePosts: notices, pinnedPosts: pinned, withDeadline: hasDue, withoutDeadline: noDue, remainingPosts: [] };
   }, [posts, showStructured]);
 
-  // Activate scroll reveal
-  useScrollReveal();
-
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--color-bg)]">
       <Header />
@@ -194,9 +178,7 @@ export default function HomePage() {
         <div className="space-y-8 sm:space-y-10 md:space-y-12">
           {/* ── Deadline Banner ── */}
           {!deadlinesLoading && deadlines.length > 0 && (
-            <div className="scroll-reveal">
-              <DeadlineBanner deadlines={deadlines} />
-            </div>
+            <DeadlineBanner deadlines={deadlines} />
           )}
 
           {/* ── Search & Filters ── */}
@@ -229,21 +211,17 @@ export default function HomePage() {
 
               {/* 1. Notices & Important — highlighted section */}
               {noticePosts.length > 0 && (
-                <div className="scroll-reveal">
-                  <NoticesSection posts={noticePosts} />
-                </div>
+                <NoticesSection posts={noticePosts} />
               )}
 
               {/* 2. Pinned posts */}
               {pinnedPosts.length > 0 && (
-                <div className="scroll-reveal">
-                  <PinnedSection posts={pinnedPosts} />
-                </div>
+                <PinnedSection posts={pinnedPosts} />
               )}
 
               {/* 3. Posts with due dates — ascending by deadline */}
               {withDeadline.length > 0 && (
-                <div className="scroll-reveal">
+                <div>
                   <div className="section-divider mb-5 sm:mb-6">
                     <span>Upcoming Deadlines · {withDeadline.length}</span>
                   </div>
@@ -253,7 +231,7 @@ export default function HomePage() {
 
               {/* 4. Posts without due dates — FCFS (created_at ascending) */}
               {withoutDeadline.length > 0 && (
-                <div className="scroll-reveal">
+                <div>
                   <div className="section-divider mb-5 sm:mb-6">
                     <span>General Updates · {withoutDeadline.length}</span>
                   </div>
