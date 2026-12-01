@@ -1,7 +1,7 @@
 # BatchHub — Product Requirements Document (PRD)
 
-> **Version:** 1.8  
-> **Last Updated:** 2026-09-21  
+> **Version:** 1.9  
+> **Last Updated:** 2026-12-01  
 > **Status:** Living Document
 
 ---
@@ -151,21 +151,6 @@ When filters or search are active, all sections collapse into a flat, chronologi
 - Multi-batch / multi-tenant support (schema has `batch_id` placeholder but not implemented)
 - Analytics dashboard for admin
 - PWA / offline caching
-
----
-
-## 9. Fundamentals of Data Structures (FDS) Course Project Scope
-
-To demonstrate practical software engineering without altering core production UX or forcing artificial math/compiler concepts, the project focuses deeply on the **3 data structures that are really used in BatchHub**:
-
-1. **Priority Queue (Min-Heap) [Unit 4]:**
-   - Upcoming deadline ranking in `useUpcomingDeadlines()` and Homepage `DeadlineBanner` using an array-backed complete binary min-heap for $O(1)$ urgent peek and $O(\log n)$ insertion.
-2. **Doubly Linked List [Unit 3]:**
-   - Post-to-post navigation on `PostPage.jsx` using bidirectional memory pointers (`prev` ⇄ `next`) with $O(1)$ pointer jumps without array re-scans.
-3. **Custom Sorting Algorithms [Unit 2]:**
-   - Live sorting algorithms selectable directly on the Archive page (`/archive`) with real-time comparison and swap telemetry executed directly on actual batch records.
-4. **Interactive Showcase (`/ds`):**
-   - An interactive laboratory specifically demonstrating these 3 real implementations with step-by-step state visualization and operational call sites.
 
 
 

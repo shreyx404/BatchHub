@@ -24,10 +24,6 @@ BatchHub is a modern, mobile-first web app that serves as a centralized academic
 - 📌 Pinned important updates
 - 📢 Highlighted Notices & Important section at the top of the feed
 - 🗂️ Structured feed: Notices → Pinned → Deadline-sorted → General updates
-- 🧩 **Data Structures Showcase (`/ds`):** Interactive academic showcase designed for the Fundamentals of Data Structures (FDS) course project, highlighting the 3 data structures that genuinely power BatchHub without artificial textbook fillers:
-  - **1. Priority Queue (Min-Heap):** Live deadline ranking in `useUpcomingDeadlines()` ordering academic deliverables by urgency with $O(1)$ peek time
-  - **2. Doubly Linked List:** Bidirectional post-to-post navigation (`prev` ⇄ `next`) on `PostPage.jsx` with active memory pointers and $O(1)$ cursor traversal
-  - **3. Sorting Algorithms:** Dynamic algorithm selector on the Archive page (`/archive`) allowing real-time sorting using Bubble, Selection, Insertion, Merge, or Quick Sort with live comparison and swap telemetry computed on real batch posts
 - ⚡ Fast route code splitting with React `Suspense` and `lazy`
 - 🔗 Deep links and native formatted post sharing with clipboard fallback
 
@@ -170,20 +166,6 @@ BatchHub includes a built-in serverless function (`api/discord.js`) providing fu
 
 The `vercel.json` handles SPA routing and CSP automatically.
 
-## FDS Course Project — 3 Core Data Structures Really Used in BatchHub
-
-BatchHub serves as a full course project for **Fundamentals of Data Structures (FDS)**. Instead of forcing arbitrary math or compiler concepts that don't belong in a batch gallery, the project focuses deeply on the **3 data structures that genuinely solve production problems in BatchHub**, demonstrated interactively at `/ds` and integrated into live user workflows:
-
-| # | Core Data Structure | Syllabus Mapping | Real BatchHub In-App Feature | Live Operational Benefit |
-|---|---|---|---|---|
-| **1** | **Priority Queue (Min-Heap)** | Unit 4 (Heaps & Priority Queues) | **Upcoming Deadline Ranking** in `useUpcomingDeadlines()` and Homepage `DeadlineBanner` | $O(1)$ peek root extracts the most urgent deadline immediately without $O(n \log n)$ array sorting |
-| **2** | **Doubly Linked List (DLL)** | Unit 3 (Linked Lists & Pointers) | **Bidirectional Post Navigation** (`/post/:id`) via `.prev` ⇄ `.next` node pointers | $O(1)$ pointer jumps between adjacent posts without array slicing or search scans |
-| **3** | **Sorting Algorithms** | Unit 2 (Sorting Techniques) | **Archive Sorting Engine** (`/archive`) via `ArchiveSortBar` selector | Runs Quick, Merge, Insertion, Selection, or Bubble Sort on real posts with live comparison & swap telemetry |
-
-### Academic Course Deliverables
-- 📄 **Project Report:** `BatchHub - FDS Course Project Report.docx` — Complete, publication-grade academic report formatted according to the department specification of Vishwakarma Institute of Technology, Pune (SPPU).
-- 📊 **Project Presentation:** `BatchHub_Presentation.pptx` — Official 8-slide course presentation covering Abstract, Program Flow, Syllabus Topics (Units I–VI), Out-of-Syllabus Engineering Architecture, Final Outputs, and Conclusions with blank student fields.
-
 ## Project Structure
 
 ```
@@ -192,17 +174,15 @@ src/
 ├── App.jsx               # Router (lazy route splitting + Suspense)
 ├── index.css             # Design system (@theme, surface ladder, amber tokens, utilities)
 ├── lib/                  # API, constants, Supabase client, demoData.js, fingerprint.js
-│   └── ds/               # Pure Data Structure implementations (Units 1 to 6)
-├── hooks/                # React hooks (usePosts, usePost, useSubjects, useCalendar, useArchivePosts, useDSIntegration, useAdmin)
+├── hooks/                # React hooks (usePosts, usePost, useSubjects, useCalendar, useArchivePosts, useNotes, useCollegeMaterial, useAdmin)
 ├── components/
-│   ├── layout/           # Header, Footer (with quick navigation & DS showcase link)
-│   ├── ui/               # Badges, search, filters, archive sort (with FDS algorithm picker), modals, states
-│   ├── posts/            # PostCard, PostGrid, DeadlineBanner (min-heap priority queue), PinnedSection, NoticesSection
+│   ├── layout/           # Header, Footer (with quick navigation)
+│   ├── ui/               # Badges, search, filters, archive sort, modals, states
+│   ├── posts/            # PostCard, PostGrid, DeadlineBanner, PinnedSection, NoticesSection
 │   ├── calendar/         # CalendarGrid, CalendarWeekView, CalendarAgendaView, CalendarSidebar, CalendarControls
 │   ├── notes/            # NoteCard, FolderCard
-│   ├── ds/               # Showcase Visualizers (Complexity, Sorting, Search, Sparse, LL, Stack, Queue, BST, ExprTree, Graph)
-│   └── admin/            # Admin forms, tables, sidebar, calendar, NotesManager, login with Turnstile
-└── pages/                # Route pages (HomePage, CalendarPage, ArchivePage, PostPage, NotesPage, DSShowcasePage, AdminPage, NotFoundPage)
+│   └── admin/            # Admin forms, tables, sidebar, calendar, NotesManager, SettingsManager, login with Turnstile
+└── pages/                # Route pages (HomePage, CalendarPage, ArchivePage, PostPage, NotesPage, AdminPage, NotFoundPage)
 
 api/                      # Vercel Serverless Functions
 ├── admin.js              # Secure backend for admin dashboard (5-tier rate limiting)
@@ -211,9 +191,9 @@ api/                      # Vercel Serverless Functions
 └── cron/
     └── auto-archive.js   # Daily Vercel Cron for archiving expired posts
 
-tests/                    # Automated Test Suite (72 passing tests)
+tests/                    # Automated Test Suite (50 passing tests)
 ├── runner.js             # Zero-dependency test runner
-├── unit/                 # Unit tests (fingerprint, api, ds)
+├── unit/                 # Unit tests (fingerprint, api)
 └── security/             # Security tests (admin-api, cron, discord)
 
 scripts/                  

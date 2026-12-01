@@ -1,7 +1,7 @@
 # BatchHub — Requirements Specification
 
-> **Version:** 1.8  
-> **Last Updated:** 2026-09-21
+> **Version:** 1.9  
+> **Last Updated:** 2026-12-01
 
 ---
 
@@ -291,24 +291,6 @@
 | `DISCORD_PUBLIC_KEY` | Server only | Optional | Discord interaction signature verification |
 | `DISCORD_TOKEN` | Local script only | Optional | Bot token for command registration |
 | `DISCORD_APP_ID` | Local script only | Optional | Application ID for command registration |
-
----
-
-## 5. Fundamentals of Data Structures (FDS) Course Project Requirements
-
-BatchHub implements the **Fundamentals of Data Structures (FDS)** curriculum by focusing on the **3 data structures really used in BatchHub** to solve real batch information problems:
-
-### 5.1 The 3 Real Data Structures (Application & Showcase)
-
-1. **Priority Queue / Min-Heap (Unit 4):**
-   - Array-backed complete binary min-heap (`priorityQueue.js`) with $O(1)$ peek and $O(\log n)$ bubble-up / bubble-down.
-   - Powers `useUpcomingDeadlines()` and the `DeadlineBanner` with live urgency ranking.
-2. **Doubly Linked List (Unit 3):**
-   - Bidirectional node structure (`linkedList.js`) with `prev` and `next` memory pointers.
-   - Powers post-to-post feed navigation on `PostPage.jsx` with $O(1)$ pointer jumps without array re-scans.
-3. **Custom Sorting Algorithms (Unit 2):**
-   - Bubble, Selection, Insertion, Merge, and Quick Sort in `sorting.js`.
-   - Integrated into `/archive` sorting dropdown with real-time comparison and swap metrics computed directly on live batch posts.
 
 
 
