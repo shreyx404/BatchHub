@@ -42,11 +42,21 @@ export default function NotificationToggle({ className = '' }) {
   };
 
   const handleTest = async () => {
+    if (!supported) {
+      toast.error('Your browser does not support notifications.');
+      return;
+    }
+    if (permission === 'denied') {
+      toast.error('Notifications are blocked. Allow them in browser settings.');
+      return;
+    }
+    if (permission !== 'granted') {
+      toast('Enable notifications first to send a test alert.', { icon: '🔔' });
+      return;
+    }
     const ok = await sendTestNotification();
     if (ok) {
       toast.success('Test notification sent!');
-    } else if (permission === 'denied') {
-      toast.error('Notifications are blocked. Allow them in browser settings.');
     } else {
       toast.error('Could not send test notification.');
     }
@@ -63,7 +73,7 @@ export default function NotificationToggle({ className = '' }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`p-1.5 sm:p-2 min-h-[38px] min-w-[38px] sm:min-h-[40px] sm:min-w-[40px] flex items-center justify-center hover:bg-[var(--color-surface-2)] active:bg-[var(--color-surface-3)] transition-colors relative group ${
+        className={`p-1.5 sm:p-2 min-h-[36px] min-w-[34px] sm:min-h-[40px] sm:min-w-[40px] flex items-center justify-center hover:bg-[var(--color-surface-2)] active:bg-[var(--color-surface-3)] transition-colors relative group ${
           isActive
             ? 'text-[var(--color-text)]'
             : 'text-[var(--color-text-dim)] hover:text-[var(--color-text-muted)]'
@@ -71,7 +81,7 @@ export default function NotificationToggle({ className = '' }) {
         aria-label="Notification preferences"
         title={isActive ? 'Notifications active' : 'Notification preferences'}
       >
-        <Icon size={17} className="sm:w-[18px] sm:h-[18px]" />
+        <Icon size={16} className="sm:w-[18px] sm:h-[18px]" />
         {isActive && (
           <span
             className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-[var(--color-amber)]"
