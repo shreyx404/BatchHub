@@ -227,10 +227,10 @@ Response → UI updates immediately in active folder and updates folder counter 
     │
     ├── <ArchivePage> (Lazy)       // "/archive" — Full-page past & archived events browser
     │   ├── <Header>               // Sticky nav with active Archive link
-    │   ├── <SearchBar>            // Debounced text input (Ctrl+K shortcut)
-    │   ├── <FilterBar>            // Type + Subject pill buttons
-    │   ├── <ArchiveSortBar>       // Sort pills (Recent, Oldest, Due Date, A→Z) + result count indicator
-    │   ├── <PostGrid>             // Grid of matching archived posts (or EmptyState)
+    │   ├── Compact Utility Bar    // Uniform 40px row(s): <SearchBar>, Filters toggle (active count badge), <ArchiveSortBar> (<select>), Timeline | By Subject switcher
+    │   ├── Active Filter Strip    // Quiet removable filter chips (shown only when collapsed with active filters)
+    │   ├── Collapsible Panel      // On-demand Type, Subject, and Semester (shown when >1 sem or URL-active) filter chips
+    │   ├── <PostGrid>             // Matching archived posts (or Subject Archives grid / EmptyState); count inside section divider
     │   │   └── <PostCard> × N
     │   └── <Footer>
     │

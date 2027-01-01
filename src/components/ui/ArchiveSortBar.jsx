@@ -1,33 +1,38 @@
+import { ArrowUpDown, ChevronDown } from 'lucide-react';
 import { ARCHIVE_SORT_OPTIONS } from '../../lib/constants';
 
-export default function ArchiveSortBar({ sortBy, onSortChange, totalCount, loading }) {
+export default function ArchiveSortBar({ sortBy, onSortChange }) {
   return (
-    <div className="flex items-center justify-between gap-3 flex-wrap">
-      {/* Sort pills */}
-      <div className="flex gap-1.5 overflow-x-auto touch-scroll py-0.5 -mx-4 px-4 sm:mx-0 sm:px-0">
+    <div className="relative min-w-0">
+      <ArrowUpDown
+        size={13}
+        aria-hidden="true"
+        className="hidden sm:block absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none"
+      />
+      <select
+        id="archive-sort"
+        name="sort"
+        value={sortBy}
+        onChange={(e) => onSortChange(e.target.value)}
+        aria-label="Sort archived posts"
+        title="Sort archived posts"
+        className="h-10 w-full sm:w-auto pl-2.5 sm:pl-8 pr-7 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-text-dim)] focus:border-[var(--color-text-dim)] text-[11px] font-mono uppercase tracking-[0.04em] text-[var(--color-text)] appearance-none cursor-pointer transition-colors"
+      >
         {ARCHIVE_SORT_OPTIONS.map(({ value, label }) => (
-          <button
+          <option
             key={value}
-            onClick={() => onSortChange(value)}
-            className={`shrink-0 flex items-center gap-1.5 border transition-all duration-200 whitespace-nowrap active:scale-[0.98]
-              px-2.5 py-1 text-[10.5px] sm:text-[10px] tracking-[0.03em] font-mono min-h-[32px] sm:min-h-[30px]
-              ${
-                sortBy === value
-                  ? 'badge-inverse border border-[var(--color-text)] font-semibold'
-                  : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] font-normal hover:border-[var(--color-border-light)] hover:text-[var(--color-text)]'
-              }`}
+            value={value}
+            className="bg-[var(--color-surface-2)] text-[var(--color-text)]"
           >
             {label}
-          </button>
+          </option>
         ))}
-      </div>
-
-      {/* Result count */}
-      {!loading && (
-        <span className="shrink-0 text-[10px] font-mono tracking-[0.06em] uppercase text-[var(--color-text-dim)]">
-          {totalCount} archived
-        </span>
-      )}
+      </select>
+      <ChevronDown
+        size={13}
+        aria-hidden="true"
+        className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none"
+      />
     </div>
   );
 }

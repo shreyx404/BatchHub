@@ -30,7 +30,7 @@ export default function SearchBar({ value, onChange, placeholder = 'Search updat
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-full h-10 pl-10 ${hasValue ? 'pr-10 sm:pr-24' : 'pr-4 sm:pr-16'} bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--text-sm)] text-[var(--color-text)] placeholder:text-[var(--color-text-dim)] focus:outline-none focus:border-[var(--color-border-light)] focus:ring-1 focus:ring-[var(--color-border-light)] transition-all tracking-[0.005em]`}
+        className={`w-full h-10 pl-10 ${hasValue ? 'pr-10' : 'pr-4 lg:pr-24'} bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--text-sm)] text-[var(--color-text)] placeholder:text-[var(--color-text-dim)] focus:outline-none focus:border-[var(--color-border-light)] focus:ring-1 focus:ring-[var(--color-border-light)] transition-all tracking-[0.005em]`}
       />
       {hasValue ? (
         <button
@@ -46,7 +46,7 @@ export default function SearchBar({ value, onChange, placeholder = 'Search updat
           <X size={14} />
         </button>
       ) : (
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:flex items-center gap-0.5 text-[10px] font-mono text-[var(--color-text-dim)] bg-[var(--color-surface-2)] border border-[var(--color-border)] px-1.5 py-0.5">
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none hidden lg:flex items-center gap-0.5 text-[10px] font-mono text-[var(--color-text-dim)] bg-[var(--color-surface-2)] border border-[var(--color-border)] px-1.5 py-0.5">
           <span>⌘/Ctrl</span>
           <span>K</span>
         </div>

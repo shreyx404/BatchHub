@@ -14,11 +14,11 @@ BatchHub is a modern, mobile-first web app that serves as a centralized academic
 - 🍱 **Bento Grid Layouts:** High-priority notices and pinned updates feature dynamic 2-column lead cards
 - 📜 **Continuous Ledger Timeline:** Seamless zero-gap timeline (`gap-0`) with diamond markers and hover illumination
 - 🧭 **Quick Footer Navigation:** Ergonomic bottom bar with quick routes (Home, Calendar, Archive, Notes) and WCAG-compliant contrast across both themes
-- 🗂️ **Multi-Semester Organization:** Keep prior semesters safely archived and browsable via `All Semesters / Sem X` filter strips in Archive and Notes while Home and Calendar focus on the current active semester
+- 🗂️ **Multi-Semester Organization:** Keep prior semesters safely archived and browsable via semester filter controls in Archive (shown inside the Filters panel when multiple semesters exist) and Notes while Home and Calendar focus on the current active semester
 - 📱 **Mobile-First Navigation Drawer:** Clean compact mobile header (`Bell`, `Theme`, `Menu` — uniform `40×40px` touch targets) opening a full-width dropdown drawer for Calendar, Archive, Notes, Study Material, and Admin
 - 🔍 Browse, search (`Ctrl + K`), and filter updates
 - 🗓️ Full-page interactive Academic Deadlines Calendar (`/calendar`) with **Month**, **Week** (7-day timetable), and **Agenda** (chronological timeline strictly presenting active upcoming deliverables with contained independent scroll and sticky date headers) views, default selection date set to TODAY, subject filter chips, date navigation, today snap-back, selected-date inspector with empty-state handling, upcoming 7-day deadlines sidebar, and greyed-out display of past & archived deliverables in grid/week views
-- 🗄️ Full-page Archive gallery (`/archive`) to browse, search (`Ctrl + K`), filter (by content type and subject), and sort (Recent, Oldest, Due Date, A → Z) past events, expired deliverables, and completed assignments with bi-directional URL parameter state
+- 🗄️ Full-page Archive gallery (`/archive`) with a compact toolbar (`Search`, collapsible `Filters` panel with active-count badge and removable summary chips, compact sort dropdown, and `Timeline` / `By Subject` view switcher) to browse past events, expired deliverables, and completed assignments with bi-directional URL parameter state
 - 📓 **Notes Gallery (Folder View):** Full-page section (`/notes`) presenting subjects as interactive folders containing externally-hosted HTML study notes, sorted alphabetically by Title (A → Z) within each folder, with global cross-subject search
 - 📋 View detailed posts with markdown content
 - 🔗 Direct access to resource links & document attachments (Google Drive, Classroom, PDFs, GitHub)

@@ -132,6 +132,7 @@
 :root,
 [data-theme="dark"],
 .dark {
+  color-scheme: dark;
   --color-bg: #050505;
   --color-surface: #050505;
   --color-surface-2: #0c0c0c;
@@ -167,6 +168,7 @@
 
 [data-theme="light"],
 .light {
+  color-scheme: light;
   --color-bg: #FAFAF9;
   --color-surface: #FFFFFF;
   --color-surface-2: #F5F5F3;
