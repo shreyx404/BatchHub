@@ -100,7 +100,7 @@ export default function CalendarGrid({ year, month, postsByDate, selectedDate, o
                   onSelectDate(cell.dateKey);
                 }
               }}
-              aria-label={`${cell.dateKey}, ${events.length} deadlines`}
+              aria-label={`${cell.dateKey}, ${events.length} ${events.length === 1 ? 'deadline' : 'deadlines'}`}
             >
               {/* Date number */}
               <div className="flex items-center justify-between">
@@ -199,7 +199,7 @@ function EventChip({ post }) {
   const isOverdue = !isDraft && isPast(dueDate);
   const isFaded = isArchived || isOverdue;
   const isUrgent = !isFaded && !isDraft && hoursLeft < 24;
-  const subjectCode = post.subjects?.code || post.subjects?.name || '';
+  const subjectLabel = post.subjects?.name || post.subjects?.code || '';
 
   const chipClass = `event-chip p-1 sm:p-1.5 transition-all shadow-sm ${
     isUrgent
@@ -225,7 +225,7 @@ function EventChip({ post }) {
                   : 'text-[var(--color-text)]'
           }`}
         >
-          {subjectCode}
+          {subjectLabel}
         </span>
         <span
           className={`shrink-0 font-medium ${

@@ -256,7 +256,7 @@ export default function CalendarWeekView({
                 className={colClasses}
                 onClick={() => onSelectDate(dateKey)}
                 role="region"
-                aria-label={`${format(day, 'EEEE, MMMM d')}, ${events.length} deadlines`}
+                aria-label={`${format(day, 'EEEE, MMMM d')}, ${events.length} ${events.length === 1 ? 'deadline' : 'deadlines'}`}
               >
                 {/* Top Day Accent Line for Today */}
                 {todayDay && (
@@ -327,7 +327,7 @@ function MobileWeekEventCard({ post, onSelect }) {
   const isOverdue = !isDraft && isPast(dueDate);
   const isFaded = isArchived || isOverdue;
   const isUrgent = !isFaded && !isDraft && hoursLeft < 24;
-  const subjectCode = post.subjects?.code || post.subjects?.name || '';
+  const subjectLabel = post.subjects?.name || post.subjects?.code || '';
   const links = post.links || [];
 
   const cardClass = `p-3 transition-all border ${
@@ -367,7 +367,7 @@ function MobileWeekEventCard({ post, onSelect }) {
                     : 'text-[var(--color-text)]'
             }`}
           >
-            {subjectCode}
+            {subjectLabel}
           </span>
           {isUrgent && (
             <span className="px-1.5 py-0.2 bg-red-600 text-white dark:bg-red-900 dark:text-white text-[8px] font-bold uppercase tracking-wider">
@@ -444,7 +444,7 @@ function WeekEventCard({ post, onClick }) {
   const isOverdue = !isDraft && isPast(dueDate);
   const isFaded = isArchived || isOverdue;
   const isUrgent = !isFaded && !isDraft && hoursLeft < 24;
-  const subjectCode = post.subjects?.code || post.subjects?.name || '';
+  const subjectLabel = post.subjects?.name || post.subjects?.code || '';
   const links = post.links || [];
 
   const cardClass = `p-2 sm:p-2.5 transition-all shadow-sm ${
@@ -483,7 +483,7 @@ function WeekEventCard({ post, onClick }) {
                   : 'text-[var(--color-text)]'
           }`}
         >
-          {subjectCode}
+          {subjectLabel}
         </span>
         <span
           className={`shrink-0 font-medium ${
@@ -525,12 +525,12 @@ function WeekEventCard({ post, onClick }) {
 
       {/* Attached Links count indicator */}
       {links.length > 0 && (
-        <div className="mt-2 pt-1 border-t border-[var(--color-border)]/50 flex items-center justify-between text-[8px] sm:text-[8.5px] font-mono text-[var(--color-text-dim)]">
-          <span>↗ {links.length} link{links.length > 1 ? 's' : ''}</span>
+        <div className="mt-2 pt-1 border-t border-[var(--color-border)]/50 flex flex-wrap items-center justify-between gap-1 text-[8px] sm:text-[8.5px] font-mono text-[var(--color-text-dim)]">
+          <span className="whitespace-nowrap">↗ {links.length} link{links.length > 1 ? 's' : ''}</span>
           <Link
             to={`/post/${post.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="hover:text-[var(--color-text)] underline underline-offset-2 transition-colors px-1"
+            className="whitespace-nowrap hover:text-[var(--color-text)] underline underline-offset-2 transition-colors px-0.5"
           >
             Details →
           </Link>

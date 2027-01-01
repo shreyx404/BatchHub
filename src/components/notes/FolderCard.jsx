@@ -1,6 +1,6 @@
 import { Folder } from 'lucide-react';
 
-export default function FolderCard({ subject, onClick }) {
+export default function FolderCard({ subject, noteCount, onClick }) {
   const subjectColor = subject.color || null;
   const hoverBorderColor = subjectColor || 'var(--color-amber)';
   const hoverGlowColor = subjectColor ? `${subjectColor}55` : 'var(--color-amber-glow)';
@@ -43,11 +43,15 @@ export default function FolderCard({ subject, onClick }) {
           <h3 className="text-[var(--text-base)] sm:text-[var(--text-lg)] font-display font-semibold text-[var(--color-text)] tracking-[-0.01em] leading-snug group-hover:text-[var(--color-text)] transition-colors truncate">
             {subject.name}
           </h3>
-          {subject.code && (
-            <p className="text-[10px] font-mono tracking-[0.04em] text-[var(--color-text-dim)] mt-1 uppercase truncate">
-              {subject.code}
-            </p>
-          )}
+          <div className="flex items-center gap-2 mt-1 text-[10px] font-mono tracking-[0.04em] text-[var(--color-text-dim)] uppercase truncate">
+            {subject.code && <span>{subject.code}</span>}
+            {subject.code && typeof noteCount === 'number' && <span aria-hidden="true">·</span>}
+            {typeof noteCount === 'number' && (
+              <span>
+                {noteCount} {noteCount === 1 ? 'note' : 'notes'}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </button>

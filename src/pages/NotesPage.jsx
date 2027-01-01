@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BookMarked, ArrowLeft } from 'lucide-react';
 import Header from '../components/layout/Header';
@@ -23,6 +23,10 @@ export default function NotesPage() {
   const [selectedSubject, setSelectedSubject] = useState(initialSubject);
 
   const searchTimerRef = useRef(null);
+
+  useEffect(() => {
+    document.title = 'Notes — BatchHub';
+  }, []);
 
   const updateUrlParams = useCallback((subject, query) => {
     const params = new URLSearchParams();
@@ -51,7 +55,18 @@ export default function NotesPage() {
   );
 
   const { notes, loading, error, refetch } = useNotes(filters);
+  const { notes: allNotes } = useNotes({});
   const { subjects, loading: subjectsLoading } = useSubjects();
+
+  const noteCountBySubject = useMemo(() => {
+    const counts = {};
+    for (const n of allNotes || []) {
+      if (n.subject_id) {
+        counts[n.subject_id] = (counts[n.subject_id] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [allNotes]);
 
   const isGlobalSearch = Boolean(debouncedSearch);
   const isSubjectView = Boolean(selectedSubject) && !isGlobalSearch;
@@ -117,10 +132,11 @@ export default function NotesPage() {
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
                       {subjects.map((subject) => (
-                        <FolderCard 
-                          key={subject.id} 
-                          subject={subject} 
-                          onClick={() => handleSubjectChange(subject.id)} 
+                        <FolderCard
+                          key={subject.id}
+                          subject={subject}
+                          noteCount={noteCountBySubject[subject.id]}
+                          onClick={() => handleSubjectChange(subject.id)}
                         />
                       ))}
                     </div>

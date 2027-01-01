@@ -1,5 +1,6 @@
-import { useState, useMemo, useCallback, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import { Archive } from 'lucide-react';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import SearchBar from '../components/ui/SearchBar';
@@ -10,6 +11,7 @@ import PinnedSection from '../components/posts/PinnedSection';
 import NoticesSection from '../components/posts/NoticesSection';
 import LoadingState from '../components/ui/LoadingState';
 import ErrorState from '../components/ui/ErrorState';
+import EmptyState from '../components/ui/EmptyState';
 import { usePosts, useUpcomingDeadlines } from '../hooks/usePosts';
 import { useSubjects } from '../hooks/useSubjects';
 import { APP_NAME, APP_TAGLINE } from '../lib/constants';
@@ -28,6 +30,25 @@ export default function HomePage() {
   const [selectedSubject, setSelectedSubject] = useState(initialSubject);
 
   const searchTimerRef = useRef(null);
+
+  useEffect(() => {
+    document.title = `${APP_NAME} — Your Batch, Organized`;
+  }, []);
+
+  // Sync local filter/search state when URL params change externally (e.g. clicking Header logo -> "/")
+  useEffect(() => {
+    const urlType = searchParams.get('type') || null;
+    const urlSubject = searchParams.get('subject') || null;
+    const urlQuery = searchParams.get('q') || '';
+    if (urlType !== selectedType) setSelectedType(urlType);
+    if (urlSubject !== selectedSubject) setSelectedSubject(urlSubject);
+    if (urlQuery !== debouncedSearch) {
+      clearTimeout(searchTimerRef.current);
+      setSearch(urlQuery);
+      setDebouncedSearch(urlQuery);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   // Helper to sync state to URL
   const updateUrlParams = useCallback((type, subject, query) => {
@@ -241,7 +262,20 @@ export default function HomePage() {
 
               {/* Empty state when no posts at all */}
               {posts.length === 0 && (
-                <PostGrid posts={[]} loading={false} />
+                <EmptyState
+                  icon={Archive}
+                  title="No active updates right now"
+                  description="Everything published so far has moved to the archive. Check back later for new announcements and deadlines."
+                  action={
+                    <Link
+                      to="/archive"
+                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-border-light)] text-[var(--text-xs)] font-mono uppercase tracking-[0.06em] text-[var(--color-text)] transition-colors"
+                    >
+                      <Archive size={13} />
+                      Browse Archive
+                    </Link>
+                  }
+                />
               )}
             </div>
           ) : (

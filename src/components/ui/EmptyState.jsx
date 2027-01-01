@@ -4,6 +4,7 @@ export default function EmptyState({
   icon: Icon = Inbox,
   title = 'No posts found',
   description = 'Try adjusting your search or filters.',
+  action = null,
 }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 animate-fade-in">
@@ -14,6 +15,7 @@ export default function EmptyState({
       <p className="text-[var(--text-sm)] font-light text-[var(--color-text-muted)] text-center max-w-xs tracking-[0.01em] leading-relaxed">
         {description}
       </p>
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }

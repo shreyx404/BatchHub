@@ -1,5 +1,5 @@
-import { useState, useMemo, useCallback } from 'react';
-import { format, addMonths, subMonths, addWeeks, subWeeks, isPast } from 'date-fns';
+import { useState, useMemo, useCallback, useEffect } from 'react';
+import { format, addMonths, subMonths, addWeeks, subWeeks } from 'date-fns';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import CalendarControls from '../components/calendar/CalendarControls';
@@ -29,7 +29,17 @@ export default function CalendarPage() {
   const { posts, loading, error } = useCalendarPosts(year, month);
   const { subjects } = useSubjects();
 
-  // Filter posts by subject, search query, and viewMode
+  useEffect(() => {
+    document.title = 'Calendar — BatchHub';
+  }, []);
+
+  // Determine whether the user is browsing a past month (strictly before the current month)
+  const isPastMonth = useMemo(() => {
+    const now = new Date();
+    return year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth());
+  }, [year, month]);
+
+  // Filter posts by subject & search query (consistent across Month, Week, and Agenda views)
   const filteredPosts = useMemo(() => {
     let result = posts;
     if (selectedSubject) {
@@ -51,19 +61,21 @@ export default function CalendarPage() {
         );
       });
     }
-    if (viewMode === 'agenda') {
-      result = result.filter((p) => {
-        if (!p.due_date) return false;
-        if (p.status === 'archived') return false;
-        const d = new Date(p.due_date);
-        if (isPast(d)) return false;
-        return true;
-      });
-    }
     return result;
-  }, [posts, selectedSubject, search, viewMode, subjects]);
+  }, [posts, selectedSubject, search, subjects]);
 
-  // Group posts by date key (YYYY-MM-DD)
+  // Posts shown inside the Agenda view:
+  // When browsing a past month, show that month's past/archived deadlines too.
+  // When browsing current/future month, keep upcoming deadlines if any exist, otherwise show all deadlines for that month.
+  const agendaPosts = useMemo(() => {
+    const withDue = filteredPosts.filter((p) => Boolean(p.due_date));
+    if (isPastMonth) return withDue;
+    const now = Date.now();
+    const upcoming = withDue.filter((p) => p.status !== 'archived' && new Date(p.due_date).getTime() >= now);
+    return upcoming.length > 0 ? upcoming : withDue;
+  }, [filteredPosts, isPastMonth]);
+
+  // Group posts by date key (YYYY-MM-DD) — never wiped by Agenda filtering
   const postsByDate = useMemo(() => {
     const grouped = {};
     for (const post of filteredPosts) {
@@ -76,19 +88,28 @@ export default function CalendarPage() {
     return grouped;
   }, [filteredPosts]);
 
-  // Count posts by subject for filter chips
+  // Count posts by subject for filter chips (consistent across views)
   const postCountBySubject = useMemo(() => {
     const counts = {};
-    const sourcePosts = viewMode === 'agenda'
-      ? posts.filter((p) => p.due_date && p.status !== 'archived' && !isPast(new Date(p.due_date)))
-      : posts;
+    const sourcePosts = viewMode === 'agenda' ? agendaPosts : posts;
     for (const post of sourcePosts) {
       if (post.subject_id) {
         counts[post.subject_id] = (counts[post.subject_id] || 0) + 1;
       }
     }
     return counts;
-  }, [posts, viewMode]);
+  }, [posts, viewMode, agendaPosts]);
+
+  // Anchor Week view to selectedDate when switching from Month/Agenda if selectedDate belongs to the displayed month
+  const handleViewModeChange = useCallback((nextMode) => {
+    if (nextMode === 'week' && selectedDate) {
+      const [sy, sm, sd] = selectedDate.split('-').map(Number);
+      if (sy === year && sm - 1 === month && sd) {
+        setCurrentDate(new Date(sy, sm - 1, sd));
+      }
+    }
+    setViewMode(nextMode);
+  }, [selectedDate, year, month]);
 
   // Selected date posts
   const selectedPosts = selectedDate ? (postsByDate[selectedDate] || []) : [];
@@ -152,7 +173,7 @@ export default function CalendarPage() {
           <CalendarControls
             currentDate={currentDate}
             viewMode={viewMode}
-            onViewModeChange={setViewMode}
+            onViewModeChange={handleViewModeChange}
             onPrev={handlePrev}
             onNext={handleNext}
             onToday={handleToday}
@@ -160,7 +181,7 @@ export default function CalendarPage() {
             selectedSubject={selectedSubject}
             onSubjectChange={setSelectedSubject}
             postCountBySubject={postCountBySubject}
-            totalPosts={filteredPosts.length}
+            totalPosts={viewMode === 'agenda' ? agendaPosts.length : filteredPosts.length}
             search={search}
             onSearchChange={setSearch}
             searchOpen={searchOpen}
@@ -198,9 +219,10 @@ export default function CalendarPage() {
 
               {viewMode === 'agenda' && (
                 <CalendarAgendaView
-                  posts={filteredPosts}
+                  posts={agendaPosts}
                   selectedSubject={selectedSubject}
                   onSubjectChange={setSelectedSubject}
+                  includePast={isPastMonth || agendaPosts.some((p) => p.status === 'archived' || (p.due_date && new Date(p.due_date).getTime() < Date.now()))}
                 />
               )}
             </div>

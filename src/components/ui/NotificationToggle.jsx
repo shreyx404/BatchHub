@@ -229,9 +229,10 @@ export default function NotificationToggle({ className = '' }) {
             <button
               type="button"
               onClick={handleTest}
-              disabled={!supported || permission === 'denied'}
+              disabled={!supported || permission === 'denied' || !isActive}
+              title={!isActive ? 'Enable notifications first to send a test alert' : 'Send a test notification'}
               className={`inline-flex items-center gap-2 px-3 py-2 min-h-[40px] text-[var(--text-xs)] border transition-colors ${
-                !supported || permission === 'denied'
+                !supported || permission === 'denied' || !isActive
                   ? 'border-[var(--color-border)] text-[var(--color-text-dim)] cursor-not-allowed opacity-50'
                   : 'border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-2)]'
               }`}

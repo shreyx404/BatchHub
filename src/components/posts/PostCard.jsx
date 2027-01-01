@@ -45,7 +45,7 @@ function PostCard({ post }) {
 
   const cleanPreview = useMemo(() => {
     if (!post.content) return '';
-    return post.content
+    const cleaned = post.content
       .replace(/```[\s\S]*?```/g, '')
       .replace(/`([^`]+)`/g, '$1')
       .replace(/!\[.*?\]\(.*?\)/g, '')
@@ -54,8 +54,11 @@ function PostCard({ post }) {
       .replace(/^\d+\.\s+/gm, '')
       .replace(/[*_~`#|]/g, '')
       .replace(/\s+/g, ' ')
-      .trim()
-      .substring(0, 160);
+      .trim();
+    if (cleaned.length <= 160) return cleaned;
+    const sliced = cleaned.substring(0, 160);
+    const lastSpace = sliced.lastIndexOf(' ');
+    return `${(lastSpace > 100 ? sliced.substring(0, lastSpace) : sliced).trimEnd()}…`;
   }, [post.content]);
 
   return (

@@ -192,14 +192,10 @@ function InspectorCard({ post, isAdmin }) {
   const typeConfig = CONTENT_TYPES[post.type];
   const links = post.links || [];
 
-  // Countdown text
+  // Countdown text (avoid duplicating the ARCHIVED / DRAFT / PAST DUE badge on the left)
   let countdownText = '';
-  if (isArchived) {
-    countdownText = 'Archived';
-  } else if (isDraft) {
-    countdownText = 'Draft';
-  } else if (isOverdue) {
-    countdownText = 'Past Due';
+  if (isArchived || isDraft || isOverdue) {
+    countdownText = '';
   } else if (hoursLeft < 1) {
     countdownText = 'Due soon';
   } else if (hoursLeft < 24) {
@@ -263,19 +259,17 @@ function InspectorCard({ post, isAdmin }) {
               : `Due at ${format(dueDate, 'h:mm a')}`}
           </span>
         </div>
-        <span
-          className={`text-[10px] font-mono font-bold ${
-            isUrgent
-              ? 'text-red-500 dark:text-red-400'
-              : isFaded
-                ? 'text-[var(--color-text-dim)]'
-                : isDraft
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-[var(--color-text-muted)]'
-          }`}
-        >
-          {countdownText}
-        </span>
+        {countdownText && (
+          <span
+            className={`text-[10px] font-mono font-bold ${
+              isUrgent
+                ? 'text-red-500 dark:text-red-400'
+                : 'text-[var(--color-text-muted)]'
+            }`}
+          >
+            {countdownText}
+          </span>
+        )}
       </div>
 
       {/* Content */}

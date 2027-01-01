@@ -16,13 +16,15 @@ export default function CalendarAgendaView({
   selectedSubject,
   onSubjectChange,
   isAdmin = false,
+  includePast = false,
 }) {
-  // Sort and group only active/upcoming posts with due_date by day (YYYY-MM-DD)
-  // Strictly excludes past due and archived deliverables
+  // Sort and group posts with due_date by day (YYYY-MM-DD).
+  // When browsing a past month (includePast=true), display archived & past deadlines as well.
   const groupedByDate = useMemo(() => {
     const validPosts = posts
       .filter((p) => {
         if (!p.due_date) return false;
+        if (includePast) return true;
         if (p.status === 'archived') return false;
         const d = new Date(p.due_date);
         if (isPast(d)) return false;
@@ -119,16 +121,23 @@ function AgendaPostCard({ post, isAdmin }) {
   const now = new Date();
   const hoursLeft = differenceInHours(dueDate, now);
   const isDraft = post.status === 'draft';
-  const isUrgent = !isDraft && hoursLeft < 24;
+  const isArchived = post.status === 'archived';
+  const isOverdue = !isDraft && isPast(dueDate);
+  const isFaded = isArchived || isOverdue;
+  const isUrgent = !isFaded && !isDraft && hoursLeft < 24;
   const subjectName = post.subjects?.name || '';
-  const subjectCode = post.subjects?.code || subjectName || '';
+  const subjectLabel = subjectName || post.subjects?.code || '';
   const typeConfig = CONTENT_TYPES[post.type];
   const links = post.links || [];
 
   // Countdown text & badge style
   let countdownText = '';
-  if (isDraft) {
+  if (isArchived) {
+    countdownText = 'ARCHIVED';
+  } else if (isDraft) {
     countdownText = 'DRAFT';
+  } else if (isOverdue) {
+    countdownText = 'PAST DUE';
   } else if (hoursLeft < 1) {
     countdownText = 'Due soon';
   } else if (hoursLeft < 24) {
@@ -147,9 +156,11 @@ function AgendaPostCard({ post, isAdmin }) {
       className={`border p-4 sm:p-5 transition-all ${
         isUrgent
           ? 'bg-[var(--color-surface)] dark:bg-[#140a0a] border-red-300 dark:border-[#7f1d1d] border-l-2 border-l-red-500 shadow-sm'
-          : isDraft
-            ? 'bg-[var(--color-surface)] dark:bg-[#14120a] border-amber-300 dark:border-[#453610] border-l-2 border-l-amber-500'
-            : 'bg-[var(--color-surface)] border border-[var(--color-border)]'
+          : isFaded
+            ? 'bg-[var(--color-surface-2)]/70 border border-[var(--color-border)] opacity-80 hover:opacity-100'
+            : isDraft
+              ? 'bg-[var(--color-surface)] dark:bg-[#14120a] border-amber-300 dark:border-[#453610] border-l-2 border-l-amber-500'
+              : 'bg-[var(--color-surface)] border border-[var(--color-border)]'
       }`}
     >
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
@@ -157,9 +168,9 @@ function AgendaPostCard({ post, isAdmin }) {
         <div className="flex-1 min-w-0 space-y-2">
           {/* Metadata Row */}
           <div className="flex flex-wrap items-center gap-2">
-            {subjectCode && (
+            {subjectLabel && (
               <span className="px-2 py-0.5 border text-[10px] font-mono uppercase tracking-wider bg-[var(--color-surface-3)] border-[var(--color-border)] text-[var(--color-text)] font-semibold">
-                {subjectCode}
+                {subjectLabel}
               </span>
             )}
             <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--color-text-dim)]">

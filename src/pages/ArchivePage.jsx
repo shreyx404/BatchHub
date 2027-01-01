@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Archive, FolderOpen, LayoutList, ArrowLeft, ChevronRight } from 'lucide-react';
 import Header from '../components/layout/Header';
@@ -31,6 +31,10 @@ export default function ArchivePage() {
   const [viewMode, setViewMode] = useState(initialView);
 
   const searchTimerRef = useRef(null);
+
+  useEffect(() => {
+    document.title = 'Archive — BatchHub';
+  }, []);
 
   // Sync state to URL
   const updateUrlParams = useCallback((type, subject, query, sort, view) => {
@@ -144,7 +148,7 @@ export default function ArchivePage() {
           <div className="space-y-3 sm:space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="w-full sm:max-w-md">
-                <SearchBar value={search} onChange={handleSearch} placeholder="Search archived posts... (Ctrl + K)" />
+                <SearchBar value={search} onChange={handleSearch} placeholder="Search archived posts..." />
               </div>
 
               {/* View Mode Switcher: All vs By Subject */}
@@ -199,15 +203,21 @@ export default function ArchivePage() {
 
           {/* ── Sort & Results ── */}
           <div>
-            <ArchiveSortBar
-              sortBy={sortBy}
-              onSortChange={handleSortChange}
-              totalCount={totalCount}
-              loading={loading}
-            />
+            {!showSubjectFolders && (
+              <ArchiveSortBar
+                sortBy={sortBy}
+                onSortChange={handleSortChange}
+                totalCount={totalCount}
+                loading={loading}
+              />
+            )}
 
-            <div className="section-divider mt-4 sm:mt-5 mb-5 sm:mb-6">
-              <span>{showSubjectFolders ? 'Subject Archives' : 'Archived Results'}</span>
+            <div className={`section-divider ${!showSubjectFolders ? 'mt-4 sm:mt-5' : ''} mb-5 sm:mb-6`}>
+              <span>
+                {showSubjectFolders
+                  ? `Subject Archives · ${subjectGroups.length}`
+                  : 'Archived Results'}
+              </span>
             </div>
           </div>
 
@@ -221,6 +231,23 @@ export default function ArchivePage() {
               icon={Archive}
               title="No archived posts"
               description="There are no archived events matching your filters. Try broadening your search."
+              action={
+                (selectedType || selectedSubject || debouncedSearch.trim()) ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch('');
+                      setDebouncedSearch('');
+                      setSelectedType(null);
+                      setSelectedSubject(null);
+                      updateUrlParams(null, null, '', sortBy, viewMode);
+                    }}
+                    className="px-4 py-2 min-h-[40px] border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-border-light)] text-[var(--text-xs)] font-mono uppercase tracking-[0.06em] text-[var(--color-text)] transition-colors"
+                  >
+                    Reset filters
+                  </button>
+                ) : null
+              }
             />
           ) : showSubjectFolders ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
