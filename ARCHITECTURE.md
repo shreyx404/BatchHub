@@ -205,8 +205,7 @@ Response → UI updates immediately in active folder and updates folder counter 
     │   ├── <Header>               // Sticky nav: logo, calendar link, archive link, college material drive link, theme toggle, search toggle, admin link
 
     │   ├── Compact Intro Strip    // Small-caps tagline & inline live stats counter (sr-only h1; branding in Header)
-    │   ├── <SearchBar>            // Debounced text input (Ctrl+K shortcut)
-    │   ├── <FilterBar>            // Type + Subject pill buttons
+    │   ├── Search & Filter Row    // Single 40px row: <SearchBar> (Ctrl+K) + compact <FilterBar> floating menu (Type + Subject) + <ActiveFilterChips>
     │   ├── <DeadlineBanner>       // Typographic countdown cards (DD:HH:MM) with live ticking & pulse
     │   ├── <NoticesSection>       // Bento grid layout (lead notice 2-col span), amber accent borders
     │   │   └── <PostCard> × N

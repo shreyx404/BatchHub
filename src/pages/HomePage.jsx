@@ -4,7 +4,7 @@ import { Archive } from 'lucide-react';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import SearchBar from '../components/ui/SearchBar';
-import FilterBar from '../components/ui/FilterBar';
+import FilterBar, { ActiveFilterChips } from '../components/ui/FilterBar';
 import PostGrid from '../components/posts/PostGrid';
 import DeadlineBanner from '../components/posts/DeadlineBanner';
 import PinnedSection from '../components/posts/PinnedSection';
@@ -209,16 +209,36 @@ export default function HomePage() {
           )}
 
           {/* ── Search & Filters ── */}
-          <div className="space-y-3 sm:space-y-4">
-            <div className="w-full sm:max-w-md">
-              <SearchBar value={search} onChange={handleSearch} />
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 w-full sm:max-w-xl">
+              <div className="flex-1 min-w-0">
+                <SearchBar value={search} onChange={handleSearch} />
+              </div>
+              <FilterBar
+                selectedType={selectedType}
+                onTypeChange={handleTypeChange}
+                selectedSubject={selectedSubject}
+                onSubjectChange={handleSubjectChange}
+                subjects={visibleSubjects}
+                onReset={() => {
+                  setSelectedType(null);
+                  setSelectedSubject(null);
+                  updateUrlParams(null, null, debouncedSearch);
+                }}
+              />
             </div>
-            <FilterBar
+
+            <ActiveFilterChips
               selectedType={selectedType}
-              onTypeChange={handleTypeChange}
+              onClearType={() => handleTypeChange(null)}
               selectedSubject={selectedSubject}
-              onSubjectChange={handleSubjectChange}
+              onClearSubject={() => handleSubjectChange(null)}
               subjects={visibleSubjects}
+              onClearAll={() => {
+                setSelectedType(null);
+                setSelectedSubject(null);
+                updateUrlParams(null, null, debouncedSearch);
+              }}
             />
           </div>
 
