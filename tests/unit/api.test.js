@@ -18,6 +18,7 @@ import {
   deleteSubject,
   fetchCollegeMaterialUrl,
   updateCollegeMaterialUrl,
+  fetchActiveSemester,
   fetchSetting,
   updateSetting,
   fetchNotes,
@@ -195,10 +196,10 @@ describe('Dual-Mode API & Data Layer (Demo Fallback Mode)', () => {
     });
 
     it('should filter posts accurately by subject ID', async () => {
-      const targetSubjectId = 'subj-dt';
-      const dtPosts = await fetchPosts({ subjectId: targetSubjectId, status: 'published' });
-      assert.ok(dtPosts.length > 0);
-      for (const p of dtPosts) {
+      const targetSubjectId = 'subj-oop';
+      const oopPosts = await fetchPosts({ subjectId: targetSubjectId, status: 'published' });
+      assert.ok(oopPosts.length > 0);
+      for (const p of oopPosts) {
         assert.equal(p.subject_id, targetSubjectId);
       }
     });
@@ -442,6 +443,17 @@ describe('Dual-Mode API & Data Layer (Demo Fallback Mode)', () => {
       await updateSetting('custom_test_key', 'custom_value');
       const updatedFetched = await fetchSetting('custom_test_key');
       assert.equal(updatedFetched, 'custom_value');
+    });
+
+    it('should mirror live multi-semester setup in demo mode (active_semester 4, 5 Sem 3 subjects)', async () => {
+      const activeSem = await fetchActiveSemester();
+      assert.equal(activeSem, 4);
+
+      const subjects = await fetchSubjects();
+      assert.equal(subjects.length, 5);
+      for (const s of subjects) {
+        assert.equal(s.semester, 3);
+      }
     });
   });
 

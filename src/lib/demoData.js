@@ -1,13 +1,15 @@
 /* ============================================================
    Demo Data — Used when Supabase is not configured
+   Mirrors live production structure: 5 Sem 3 subjects while
+   active_semester is set to '4' in DEMO_SETTINGS.
    ============================================================ */
 
 const DEMO_SUBJECTS = [
-  { id: 'subj-mdm', name: 'MDM', code: 'MDM', color: '#6366f1' },
-  { id: 'subj-dt', name: 'DT', code: 'DT', color: '#10b981' },
-  { id: 'subj-fds', name: 'FDS', code: 'FDS', color: '#f59e0b' },
-  { id: 'subj-dcn', name: 'DCN', code: 'DCN', color: '#3b82f6' },
-  { id: 'subj-biot', name: 'BIoT', code: 'BIoT', color: '#ec4899' },
+  { id: 'subj-biot', name: 'BIoT', code: 'CB2005', color: '#ec4899', semester: 3 },
+  { id: 'subj-dcn', name: 'DCN', code: 'CB2004', color: '#3b82f6', semester: 3 },
+  { id: 'subj-fds', name: 'FDS', code: 'CB2003', color: '#f59e0b', semester: 3 },
+  { id: 'subj-oop', name: 'OOP', code: 'CB2006', color: '#10b981', semester: 3 },
+  { id: 'subj-pas', name: 'PAS', code: 'MM0504', color: '#6366f1', semester: 3 },
 ];
 
 // Helper to get dates relative to now
@@ -43,7 +45,7 @@ const DEMO_POSTS = [
     ],
     created_at: getRelativeDate(0, -6),
     updated_at: getRelativeDate(0, -1),
-    subjects: DEMO_SUBJECTS[3],
+    subjects: DEMO_SUBJECTS[1],
   },
   {
     id: 'post-1',
@@ -66,38 +68,38 @@ const DEMO_POSTS = [
   },
   {
     id: 'post-2',
-    title: 'DT Problem Statements & Submission Portal',
-    content: `Prepare the DT Problem statements and submit your analysis.\n\nEnsure problem framing adheres to the rubric provided in class.`,
+    title: 'OOP Inheritance & Polymorphism Lab Report',
+    content: `Complete the OOP lab report covering inheritance hierarchies, virtual dispatch, and polymorphism.\n\nEnsure code compiles cleanly and follows the rubric provided in class.`,
     type: 'assignment',
-    subject_id: 'subj-dt',
+    subject_id: 'subj-oop',
     is_pinned: false,
     status: 'published',
     due_date: getRelativeDate(1, 4), // Due tomorrow
-    tags: ['dt', 'assignment'],
+    tags: ['oop', 'assignment'],
     links: [
       { label: 'Submission Portal (GCR)', url: 'https://classroom.google.com' },
-      { label: 'Problem Statements PDF', url: 'https://example.com/dt-problems.pdf' },
+      { label: 'Problem Statements PDF', url: 'https://example.com/oop-problems.pdf' },
     ],
     created_at: getRelativeDate(-1),
     updated_at: getRelativeDate(-1),
-    subjects: DEMO_SUBJECTS[1],
+    subjects: DEMO_SUBJECTS[3],
   },
   {
     id: 'post-3',
-    title: 'MDM Statistics Assignment 3',
-    content: `Complete MDM Statistics assignment 3 questions 1 through 8 with step-by-step hypothesis tests.`,
+    title: 'PAS Statistics Assignment 3',
+    content: `Complete PAS Statistics assignment 3 questions 1 through 8 with step-by-step hypothesis tests.`,
     type: 'assignment',
-    subject_id: 'subj-mdm',
+    subject_id: 'subj-pas',
     is_pinned: false,
     status: 'published',
     due_date: getRelativeDate(2), // In 2 days
-    tags: ['mdm', 'assignment'],
+    tags: ['pas', 'assignment'],
     links: [
-      { label: 'Assignment Questions (PDF)', url: 'https://example.com/mdm-a3.pdf' },
+      { label: 'Assignment Questions (PDF)', url: 'https://example.com/pas-a3.pdf' },
     ],
     created_at: getRelativeDate(-2),
     updated_at: getRelativeDate(-2),
-    subjects: DEMO_SUBJECTS[0],
+    subjects: DEMO_SUBJECTS[4],
   },
   {
     id: 'post-4',
@@ -132,7 +134,7 @@ const DEMO_POSTS = [
     ],
     created_at: getRelativeDate(-3),
     updated_at: getRelativeDate(-3),
-    subjects: DEMO_SUBJECTS[3],
+    subjects: DEMO_SUBJECTS[1],
   },
   {
     id: 'post-6',
@@ -149,7 +151,7 @@ const DEMO_POSTS = [
     ],
     created_at: getRelativeDate(-4),
     updated_at: getRelativeDate(-4),
-    subjects: DEMO_SUBJECTS[4],
+    subjects: DEMO_SUBJECTS[0],
   },
   {
     id: 'post-7',
@@ -166,22 +168,22 @@ const DEMO_POSTS = [
     ],
     created_at: getRelativeDate(-3),
     updated_at: getRelativeDate(-3),
-    subjects: DEMO_SUBJECTS[3],
+    subjects: DEMO_SUBJECTS[1],
   },
   {
     id: 'post-8',
-    title: 'MDM Probability Quiz 2',
+    title: 'PAS Probability Quiz 2',
     content: `In-class quiz covering Bayes Theorem, conditional probability, and random variables. Bring your calculator and stat tables.`,
     type: 'deadline',
-    subject_id: 'subj-mdm',
+    subject_id: 'subj-pas',
     is_pinned: false,
     status: 'published',
     due_date: getRelativeDate(10, 2),
-    tags: ['mdm', 'quiz'],
+    tags: ['pas', 'quiz'],
     links: [],
     created_at: getRelativeDate(-1),
     updated_at: getRelativeDate(-1),
-    subjects: DEMO_SUBJECTS[0],
+    subjects: DEMO_SUBJECTS[4],
   },
   {
     id: 'post-9',
@@ -198,7 +200,7 @@ const DEMO_POSTS = [
     ],
     created_at: getRelativeDate(-2),
     updated_at: getRelativeDate(-2),
-    subjects: DEMO_SUBJECTS[4],
+    subjects: DEMO_SUBJECTS[0],
   },
   {
     id: 'post-10',
@@ -219,37 +221,37 @@ const DEMO_POSTS = [
   },
   {
     id: 'post-11',
-    title: 'DT Empathy Map & Persona Draft',
-    content: `Completed group submission for user interviews and persona synthesis sheets.`,
+    title: 'OOP Class Design & UML Diagram Draft',
+    content: `Completed submission for class diagrams, encapsulation boundaries, and interface specifications.`,
     type: 'assignment',
-    subject_id: 'subj-dt',
+    subject_id: 'subj-oop',
     is_pinned: false,
     status: 'published',
     due_date: getRelativeDate(-2, -3), // Past due
-    tags: ['dt', 'design-thinking'],
+    tags: ['oop', 'uml'],
     links: [
-      { label: 'Empathy Map Template', url: 'https://miro.com' },
+      { label: 'UML Diagram Template', url: 'https://miro.com' },
     ],
     created_at: getRelativeDate(-8),
     updated_at: getRelativeDate(-2),
-    subjects: DEMO_SUBJECTS[1],
+    subjects: DEMO_SUBJECTS[3],
   },
   {
     id: 'post-12',
-    title: 'MDM Hypothesis Testing Practice Sheet',
+    title: 'PAS Hypothesis Testing Practice Sheet',
     content: `Archived practice problems set for two-sample t-tests and ANOVA distribution models.`,
     type: 'assignment',
-    subject_id: 'subj-mdm',
+    subject_id: 'subj-pas',
     is_pinned: false,
     status: 'archived',
     due_date: getRelativeDate(-7),
-    tags: ['mdm', 'statistics', 'archived'],
+    tags: ['pas', 'statistics', 'archived'],
     links: [
-      { label: 'Solution PDF', url: 'https://example.com/mdm-solutions.pdf' },
+      { label: 'Solution PDF', url: 'https://example.com/pas-solutions.pdf' },
     ],
     created_at: getRelativeDate(-14),
     updated_at: getRelativeDate(-7),
-    subjects: DEMO_SUBJECTS[0],
+    subjects: DEMO_SUBJECTS[4],
   },
   {
     id: 'post-13',
@@ -266,7 +268,7 @@ const DEMO_POSTS = [
     ],
     created_at: getRelativeDate(-20),
     updated_at: getRelativeDate(-12),
-    subjects: DEMO_SUBJECTS[3],
+    subjects: DEMO_SUBJECTS[1],
   },
   {
     id: 'post-14',
@@ -299,7 +301,7 @@ const DEMO_POSTS = [
     ],
     created_at: getRelativeDate(-22),
     updated_at: getRelativeDate(-15),
-    subjects: DEMO_SUBJECTS[4],
+    subjects: DEMO_SUBJECTS[0],
   },
 ];
 
@@ -314,7 +316,7 @@ const DEMO_NOTES = [
     sort_order: 0,
     created_at: getRelativeDate(-5),
     updated_at: getRelativeDate(-5),
-    subjects: DEMO_SUBJECTS[3],
+    subjects: DEMO_SUBJECTS[1],
   },
   {
     id: 'note-1b',
@@ -326,7 +328,7 @@ const DEMO_NOTES = [
     sort_order: 1,
     created_at: getRelativeDate(-4),
     updated_at: getRelativeDate(-4),
-    subjects: DEMO_SUBJECTS[3],
+    subjects: DEMO_SUBJECTS[1],
   },
   {
     id: 'note-1c',
@@ -338,7 +340,7 @@ const DEMO_NOTES = [
     sort_order: 2,
     created_at: getRelativeDate(-3),
     updated_at: getRelativeDate(-3),
-    subjects: DEMO_SUBJECTS[3],
+    subjects: DEMO_SUBJECTS[1],
   },
   {
     id: 'note-2',
@@ -386,7 +388,7 @@ const DEMO_NOTES = [
     sort_order: 6,
     created_at: getRelativeDate(-1),
     updated_at: getRelativeDate(-1),
-    subjects: DEMO_SUBJECTS[4],
+    subjects: DEMO_SUBJECTS[0],
   },
   {
     id: 'note-3b',
@@ -398,14 +400,61 @@ const DEMO_NOTES = [
     sort_order: 7,
     created_at: getRelativeDate(-2),
     updated_at: getRelativeDate(-2),
+    subjects: DEMO_SUBJECTS[0],
+  },
+  {
+    id: 'note-4',
+    title: 'Classes, Objects & Encapsulation',
+    subtitle: 'Unit I — Object-Oriented Programming',
+    subject_id: 'subj-oop',
+    url: 'https://shreyx404.github.io/batch-notes/oop-unit1-classes.html',
+    tags: ['oop', 'classes', 'encapsulation'],
+    sort_order: 8,
+    created_at: getRelativeDate(-4),
+    updated_at: getRelativeDate(-4),
+    subjects: DEMO_SUBJECTS[3],
+  },
+  {
+    id: 'note-4b',
+    title: 'Inheritance & Runtime Polymorphism',
+    subtitle: 'Unit II — Object-Oriented Programming',
+    subject_id: 'subj-oop',
+    url: 'https://shreyx404.github.io/batch-notes/oop-unit2-polymorphism.html',
+    tags: ['oop', 'inheritance', 'polymorphism'],
+    sort_order: 9,
+    created_at: getRelativeDate(-2),
+    updated_at: getRelativeDate(-2),
+    subjects: DEMO_SUBJECTS[3],
+  },
+  {
+    id: 'note-5',
+    title: 'Bayes Theorem & Random Variables',
+    subtitle: 'Unit I — Probability and Statistics',
+    subject_id: 'subj-pas',
+    url: 'https://shreyx404.github.io/batch-notes/pas-unit1-probability.html',
+    tags: ['pas', 'probability', 'bayes'],
+    sort_order: 10,
+    created_at: getRelativeDate(-5),
+    updated_at: getRelativeDate(-5),
+    subjects: DEMO_SUBJECTS[4],
+  },
+  {
+    id: 'note-5b',
+    title: 'Hypothesis Testing & ANOVA',
+    subtitle: 'Unit III — Statistical Inference',
+    subject_id: 'subj-pas',
+    url: 'https://shreyx404.github.io/batch-notes/pas-unit3-hypothesis.html',
+    tags: ['pas', 'statistics', 'hypothesis-testing'],
+    sort_order: 11,
+    created_at: getRelativeDate(-3),
+    updated_at: getRelativeDate(-3),
     subjects: DEMO_SUBJECTS[4],
   },
 ];
 
 const DEMO_SETTINGS = {
   college_material_url: 'https://drive.google.com/drive/folders/1MukhwWiRG7CTsOmi2a__buSqKY_HcQXy?usp=drive_link',
+  active_semester: '4',
 };
 
 export { DEMO_SUBJECTS, DEMO_POSTS, DEMO_NOTES, DEMO_SETTINGS };
-
-
