@@ -1,15 +1,26 @@
 /* ============================================================
    Demo Data — Used when Supabase is not configured
-   Mirrors live production structure: 5 Sem 3 subjects while
-   active_semester is set to '4' in DEMO_SETTINGS.
+   Mirrors live multi-semester setup: 5 Sem 3 subjects + 9 Sem 4
+   subjects with active_semester set to '4' in DEMO_SETTINGS.
    ============================================================ */
 
 const DEMO_SUBJECTS = [
+  // Semester 3 (previous term)
   { id: 'subj-biot', name: 'BIoT', code: 'CB2005', color: '#ec4899', semester: 3 },
   { id: 'subj-dcn', name: 'DCN', code: 'CB2004', color: '#3b82f6', semester: 3 },
   { id: 'subj-fds', name: 'FDS', code: 'CB2003', color: '#f59e0b', semester: 3 },
   { id: 'subj-oop', name: 'OOP', code: 'CB2006', color: '#10b981', semester: 3 },
   { id: 'subj-pas', name: 'PAS', code: 'MM0504', color: '#6366f1', semester: 3 },
+  // Semester 4 (active term)
+  { id: 'subj-cn', name: 'Computer Networks', code: 'CN', color: '#14b8a6', semester: 4 },
+  { id: 'subj-dbms', name: 'Database Management Systems', code: 'DBMS', color: '#10b981', semester: 4 },
+  { id: 'subj-dsa', name: 'Data Structures and Analysis of Algorithms', code: 'DSA', color: '#3b82f6', semester: 4 },
+  { id: 'subj-dt', name: 'Design Thinking', code: 'DT', color: '#ec4899', semester: 4 },
+  { id: 'subj-edi', name: 'Engineering Design and Innovation', code: 'EDI', color: '#ef4444', semester: 4 },
+  { id: 'subj-fctc', name: 'From Campus To Corporate', code: 'FCTC', color: '#64748b', semester: 4 },
+  { id: 'subj-ml', name: 'Machine Learning', code: 'ML', color: '#8b5cf6', semester: 4 },
+  { id: 'subj-raad', name: 'Reasoning and Aptitude Development', code: 'RAAD', color: '#f97316', semester: 4 },
+  { id: 'subj-spm', name: 'Software Project Management', code: 'SPM', color: '#f59e0b', semester: 4 },
 ];
 
 // Helper to get dates relative to now

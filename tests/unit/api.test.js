@@ -445,15 +445,16 @@ describe('Dual-Mode API & Data Layer (Demo Fallback Mode)', () => {
       assert.equal(updatedFetched, 'custom_value');
     });
 
-    it('should mirror live multi-semester setup in demo mode (active_semester 4, 5 Sem 3 subjects)', async () => {
+    it('should mirror live multi-semester setup in demo mode (active_semester 4, 5 Sem 3 + 9 Sem 4 subjects)', async () => {
       const activeSem = await fetchActiveSemester();
       assert.equal(activeSem, 4);
 
       const subjects = await fetchSubjects();
-      assert.equal(subjects.length, 5);
-      for (const s of subjects) {
-        assert.equal(s.semester, 3);
-      }
+      const sem3 = subjects.filter((s) => s.semester === 3);
+      const sem4 = subjects.filter((s) => s.semester === 4);
+      assert.equal(sem3.length, 5);
+      assert.equal(sem4.length, 9);
+      assert.equal(subjects.length, 14);
     });
   });
 
