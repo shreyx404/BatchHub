@@ -81,9 +81,9 @@ BatchHub is built with a modern JAMstack architecture: a React SPA frontend host
 
 | Font | Family | Usage |
 |------|--------|-------|
-| **Playfair Display** | Serif | Headings (`h1`–`h4`), display text, oversized hero, post titles |
-| **Inter** | Sans-serif | Body text, labels, UI elements, meta information |
-| **SF Mono / Consolas** | Monospace | Timestamps, code blocks, technical labels, countdown units |
+| **Playfair Display** | Serif (self-hosted `.woff2`) | Headings (`h1`–`h4`), display text, oversized hero, post titles |
+| **Inter** | Sans-serif (self-hosted `.woff2`) | Body text, labels, UI elements, meta information |
+| **JetBrains Mono** | Monospace (self-hosted `.woff2`) | Timestamps, code blocks, technical labels, countdown units, subject badges |
 
 ### Type Scale
 

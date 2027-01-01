@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const STATIC_CACHE = `batchhub-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `batchhub-runtime-${CACHE_VERSION}`;
 
@@ -8,6 +8,10 @@ const PRECACHE_URLS = [
   '/manifest.webmanifest',
   '/favicon.png',
   '/icon-192.png',
+  '/fonts/inter-normal-latin.woff2',
+  '/fonts/playfair-display-normal-latin.woff2',
+  '/fonts/playfair-display-italic-latin.woff2',
+  '/fonts/jetbrains-mono-normal-latin.woff2',
 ];
 
 self.addEventListener('install', (event) => {
@@ -43,7 +47,7 @@ self.addEventListener('message', (event) => {
 
 function isCacheableStaticRequest(request, url) {
   if (url.origin === self.location.origin) {
-    if (url.pathname.startsWith('/assets/')) return true;
+    if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/')) return true;
     if (['script', 'style', 'image', 'font'].includes(request.destination)) return true;
     if (url.pathname === '/manifest.webmanifest') return true;
   }
@@ -134,7 +138,7 @@ self.addEventListener('fetch', (event) => {
             }
             return response;
           })
-          .catch(() => cached);
+          .catch(() => cached || Response.error());
 
         return cached || networkFetch;
       })

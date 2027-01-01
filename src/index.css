@@ -6,6 +6,42 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
 
 /* ============================================================
+   Self-Hosted Webfonts (Immune to third-party blockers / CSP)
+   ============================================================ */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('/fonts/inter-normal-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/playfair-display-normal-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: italic;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/playfair-display-italic-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-normal-latin.woff2') format('woff2');
+}
+
+/* ============================================================
    BatchHub Design System — Editorial Elevated Edition
    ============================================================ */
 
@@ -48,7 +84,7 @@
   /* ── Typography ── */
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-display: 'Playfair Display', 'Georgia', 'Times New Roman', serif;
-  --font-mono: 'SF Mono', ui-monospace, SFMono-Regular, 'Cascadia Code', 'Consolas', monospace;
+  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, 'Cascadia Code', 'Consolas', monospace;
 
   /* ── Type Scale (rem) ── */
   --text-xs: 0.6875rem;
