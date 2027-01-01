@@ -11,6 +11,7 @@ import LoadingState from '../components/ui/LoadingState';
 import ErrorState from '../components/ui/ErrorState';
 import { useCalendarPosts } from '../hooks/useCalendar';
 import { useSubjects } from '../hooks/useSubjects';
+import { useActiveSemester } from '../hooks/useActiveSemester';
 import { CalendarClock } from 'lucide-react';
 
 export default function CalendarPage() {
@@ -28,6 +29,14 @@ export default function CalendarPage() {
 
   const { posts, loading, error } = useCalendarPosts(year, month);
   const { subjects } = useSubjects();
+  const { activeSemester } = useActiveSemester();
+
+  // Show active-semester subjects in the calendar filter bar, PLUS any subject that has posts in this viewed month
+  const calendarSubjects = useMemo(() => {
+    if (!activeSemester) return subjects;
+    const postSubjectIds = new Set(posts.map((p) => p.subject_id).filter(Boolean));
+    return subjects.filter((s) => !s.semester || s.semester === activeSemester || postSubjectIds.has(s.id));
+  }, [subjects, activeSemester, posts]);
 
   useEffect(() => {
     document.title = 'Calendar — BatchHub';
@@ -177,7 +186,7 @@ export default function CalendarPage() {
             onPrev={handlePrev}
             onNext={handleNext}
             onToday={handleToday}
-            subjects={subjects}
+            subjects={calendarSubjects}
             selectedSubject={selectedSubject}
             onSubjectChange={setSelectedSubject}
             postCountBySubject={postCountBySubject}

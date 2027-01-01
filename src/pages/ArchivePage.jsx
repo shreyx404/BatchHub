@@ -12,6 +12,7 @@ import ErrorState from '../components/ui/ErrorState';
 import EmptyState from '../components/ui/EmptyState';
 import { useArchivePosts } from '../hooks/useArchivePosts';
 import { useSubjects } from '../hooks/useSubjects';
+import { useActiveSemester } from '../hooks/useActiveSemester';
 
 export default function ArchivePage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -83,13 +84,43 @@ export default function ArchivePage() {
 
   const { posts, totalCount, loading, error, refetch } = useArchivePosts(filters, sortBy);
   const { subjects } = useSubjects();
+  const { activeSemester } = useActiveSemester();
+
+  const initialSemParam = searchParams.get('sem');
+  const [selectedSemester, setSelectedSemester] = useState(
+    initialSemParam && Number.isInteger(Number(initialSemParam)) ? Number(initialSemParam) : null
+  );
+
+  // Discover all distinct semesters present across subjects (descending: newest first)
+  const availableSemesters = useMemo(() => {
+    const sems = new Set();
+    for (const s of subjects || []) {
+      if (Number.isInteger(Number(s.semester)) && Number(s.semester) >= 1) {
+        sems.add(Number(s.semester));
+      }
+    }
+    return Array.from(sems).sort((a, b) => b - a);
+  }, [subjects]);
+
+  // Filter subjects dropdown by selected semester
+  const semesterSubjects = useMemo(() => {
+    if (!selectedSemester) return subjects;
+    return subjects.filter((s) => Number(s.semester) === selectedSemester);
+  }, [subjects, selectedSemester]);
+
+  // Filter posts by selected semester (when a semester chip is selected)
+  const visiblePosts = useMemo(() => {
+    if (!selectedSemester) return posts;
+    const allowedIds = new Set(semesterSubjects.map((s) => s.id));
+    return posts.filter((p) => p.subject_id && allowedIds.has(p.subject_id));
+  }, [posts, selectedSemester, semesterSubjects]);
 
   // Group archived posts by subject for subject-wise history view
   const subjectGroups = useMemo(() => {
     const groupsMap = new Map();
     const generalPosts = [];
 
-    for (const post of posts) {
+    for (const post of visiblePosts) {
       if (post.subjects && post.subject_id) {
         if (!groupsMap.has(post.subject_id)) {
           groupsMap.set(post.subject_id, {
@@ -107,7 +138,7 @@ export default function ArchivePage() {
       (a.subject.name || '').localeCompare(b.subject.name || '')
     );
 
-    if (generalPosts.length > 0) {
+    if (generalPosts.length > 0 && !selectedSemester) {
       groups.push({
         subject: { id: '__general__', name: 'General / Uncategorized', code: 'GEN', color: 'var(--color-text-dim)' },
         posts: generalPosts,
@@ -115,7 +146,17 @@ export default function ArchivePage() {
     }
 
     return groups;
-  }, [posts]);
+  }, [visiblePosts, selectedSemester]);
+
+  const handleSemesterChange = useCallback((sem) => {
+    setSelectedSemester(sem);
+    setSelectedSubject(null);
+    const params = new URLSearchParams(searchParams);
+    if (sem) params.set('sem', String(sem));
+    else params.delete('sem');
+    params.delete('subject');
+    setSearchParams(params, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const showSubjectFolders = viewMode === 'subjects' && !selectedSubject && !debouncedSearch.trim();
 
@@ -180,12 +221,43 @@ export default function ArchivePage() {
               </div>
             </div>
 
+            {availableSemesters.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => handleSemesterChange(null)}
+                  className={`px-3 py-1.5 min-h-[34px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 ${
+                    selectedSemester === null
+                      ? 'badge-inverse font-semibold border-[var(--color-text)]'
+                      : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  All Semesters
+                </button>
+                {availableSemesters.map((sem) => (
+                  <button
+                    key={sem}
+                    type="button"
+                    onClick={() => handleSemesterChange(sem)}
+                    className={`px-3 py-1.5 min-h-[34px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 ${
+                      selectedSemester === sem
+                        ? 'badge-inverse font-semibold border-[var(--color-text)]'
+                        : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                    }`}
+                  >
+                    Sem {sem}
+                    {activeSemester === sem ? ' · Current' : ''}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <FilterBar
               selectedType={selectedType}
               onTypeChange={handleTypeChange}
               selectedSubject={selectedSubject}
               onSubjectChange={handleSubjectChange}
-              subjects={subjects}
+              subjects={semesterSubjects}
             />
           </div>
 
@@ -207,7 +279,7 @@ export default function ArchivePage() {
               <ArchiveSortBar
                 sortBy={sortBy}
                 onSortChange={handleSortChange}
-                totalCount={totalCount}
+                totalCount={selectedSemester ? visiblePosts.length : totalCount}
                 loading={loading}
               />
             )}
@@ -226,7 +298,7 @@ export default function ArchivePage() {
             <ErrorState message={error} onRetry={refetch} />
           ) : loading ? (
             <LoadingState />
-          ) : posts.length === 0 ? (
+          ) : visiblePosts.length === 0 ? (
             <EmptyState
               icon={Archive}
               title="No archived posts"
@@ -306,7 +378,7 @@ export default function ArchivePage() {
             </div>
           ) : (
             <div className="opacity-90">
-              <PostGrid posts={posts} loading={false} />
+              <PostGrid posts={visiblePosts} loading={false} />
             </div>
           )}
         </div>

@@ -14,6 +14,7 @@ import ErrorState from '../components/ui/ErrorState';
 import EmptyState from '../components/ui/EmptyState';
 import { usePosts, useUpcomingDeadlines } from '../hooks/usePosts';
 import { useSubjects } from '../hooks/useSubjects';
+import { useActiveSemester } from '../hooks/useActiveSemester';
 import { APP_NAME, APP_TAGLINE } from '../lib/constants';
 
 export default function HomePage() {
@@ -92,6 +93,14 @@ export default function HomePage() {
     enabled: !showStructured,
   });
   const { subjects } = useSubjects();
+  const { activeSemester } = useActiveSemester();
+
+  // Only show subjects from the active semester in the Home feed filter bar
+  // (Subjects with no semester assigned remain visible so nothing breaks before migration)
+  const visibleSubjects = useMemo(() => {
+    if (!activeSemester) return subjects;
+    return subjects.filter((s) => !s.semester || s.semester === activeSemester);
+  }, [subjects, activeSemester]);
 
   const deadlines = useMemo(() => {
     if (!showStructured) return fetchedDeadlines;
@@ -212,7 +221,7 @@ export default function HomePage() {
               onTypeChange={handleTypeChange}
               selectedSubject={selectedSubject}
               onSubjectChange={handleSubjectChange}
-              subjects={subjects}
+              subjects={visibleSubjects}
             />
           </div>
 

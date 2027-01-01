@@ -45,7 +45,9 @@ export default function FolderCard({ subject, noteCount, onClick }) {
           </h3>
           <div className="flex items-center gap-2 mt-1 text-[10px] font-mono tracking-[0.04em] text-[var(--color-text-dim)] uppercase truncate">
             {subject.code && <span>{subject.code}</span>}
-            {subject.code && typeof noteCount === 'number' && <span aria-hidden="true">·</span>}
+            {subject.code && subject.semester && <span aria-hidden="true">·</span>}
+            {subject.semester && <span>Sem {subject.semester}</span>}
+            {(subject.code || subject.semester) && typeof noteCount === 'number' && <span aria-hidden="true">·</span>}
             {typeof noteCount === 'number' && (
               <span>
                 {noteCount} {noteCount === 1 ? 'note' : 'notes'}

@@ -847,6 +847,18 @@ export async function updateCollegeMaterialUrl(url) {
   return await updateSetting(SETTING_KEYS.COLLEGE_MATERIAL_URL, url);
 }
 
+export async function fetchActiveSemester() {
+  const val = await fetchSetting(SETTING_KEYS.ACTIVE_SEMESTER, '');
+  if (!val) return null;
+  const num = Number(val);
+  return Number.isInteger(num) && num >= 1 && num <= 12 ? num : null;
+}
+
+export async function updateActiveSemester(semester) {
+  const value = semester === null || semester === undefined || semester === '' ? '' : String(semester);
+  return await updateSetting(SETTING_KEYS.ACTIVE_SEMESTER, value);
+}
+
 /* ============================================================
    Notes API
    ============================================================ */

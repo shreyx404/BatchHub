@@ -11,6 +11,7 @@ import ErrorState from '../components/ui/ErrorState';
 import EmptyState from '../components/ui/EmptyState';
 import { useNotes } from '../hooks/useNotes';
 import { useSubjects } from '../hooks/useSubjects';
+import { useActiveSemester } from '../hooks/useActiveSemester';
 
 export default function NotesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -57,6 +58,48 @@ export default function NotesPage() {
   const { notes, loading, error, refetch } = useNotes(filters);
   const { notes: allNotes } = useNotes({});
   const { subjects, loading: subjectsLoading } = useSubjects();
+  const { activeSemester } = useActiveSemester();
+
+  const initialSemParam = searchParams.get('sem');
+  const [selectedSemester, setSelectedSemester] = useState(
+    initialSemParam && Number.isInteger(Number(initialSemParam)) ? Number(initialSemParam) : null
+  );
+  const [semesterInitialized, setSemesterInitialized] = useState(Boolean(initialSemParam));
+
+  // Discover distinct semesters present on subjects (descending: newest first)
+  const availableSemesters = useMemo(() => {
+    const sems = new Set();
+    for (const s of subjects || []) {
+      if (Number.isInteger(Number(s.semester)) && Number(s.semester) >= 1) {
+        sems.add(Number(s.semester));
+      }
+    }
+    return Array.from(sems).sort((a, b) => b - a);
+  }, [subjects]);
+
+  // Default Notes folder view to activeSemester once loaded if that semester has subjects
+  useEffect(() => {
+    if (semesterInitialized || !activeSemester || availableSemesters.length === 0) return;
+    if (availableSemesters.includes(activeSemester)) {
+      setSelectedSemester(activeSemester);
+    }
+    setSemesterInitialized(true);
+  }, [activeSemester, availableSemesters, semesterInitialized]);
+
+  const visibleSubjects = useMemo(() => {
+    if (!selectedSemester) return subjects;
+    return subjects.filter((s) => Number(s.semester) === selectedSemester);
+  }, [subjects, selectedSemester]);
+
+  const handleSemesterChange = useCallback((sem) => {
+    setSelectedSemester(sem);
+    setSelectedSubject(null);
+    const params = new URLSearchParams(searchParams);
+    if (sem) params.set('sem', String(sem));
+    else params.delete('sem');
+    params.delete('subject');
+    setSearchParams(params, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const noteCountBySubject = useMemo(() => {
     const counts = {};
@@ -106,9 +149,42 @@ export default function NotesPage() {
         </div>
 
         <div className="space-y-8 sm:space-y-10 md:space-y-12">
-          {/* ── Search ── */}
-          <div className="w-full sm:max-w-md">
-            <SearchBar value={search} onChange={handleSearch} placeholder="Search across all notes..." />
+          {/* ── Search & Semester Filter ── */}
+          <div className="space-y-3 sm:space-y-4">
+            <div className="w-full sm:max-w-md">
+              <SearchBar value={search} onChange={handleSearch} placeholder="Search across all notes..." />
+            </div>
+
+            {isFolderView && availableSemesters.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => handleSemesterChange(null)}
+                  className={`px-3 py-1.5 min-h-[34px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 ${
+                    selectedSemester === null
+                      ? 'badge-inverse font-semibold border-[var(--color-text)]'
+                      : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  All Semesters
+                </button>
+                {availableSemesters.map((sem) => (
+                  <button
+                    key={sem}
+                    type="button"
+                    onClick={() => handleSemesterChange(sem)}
+                    className={`px-3 py-1.5 min-h-[34px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 ${
+                      selectedSemester === sem
+                        ? 'badge-inverse font-semibold border-[var(--color-text)]'
+                        : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                    }`}
+                  >
+                    Sem {sem}
+                    {activeSemester === sem ? ' · Current' : ''}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* ── Content Area ── */}
@@ -119,19 +195,25 @@ export default function NotesPage() {
               {isFolderView && (
                 <>
                   <div className="section-divider mb-5 sm:mb-6">
-                    <span>Subjects · {subjects.length} Folders</span>
+                    <span>
+                      {selectedSemester ? `Semester ${selectedSemester}` : 'Subjects'} · {visibleSubjects.length} {visibleSubjects.length === 1 ? 'Folder' : 'Folders'}
+                    </span>
                   </div>
                   {subjectsLoading ? (
                     <LoadingState />
-                  ) : subjects.length === 0 ? (
+                  ) : visibleSubjects.length === 0 ? (
                     <EmptyState
                       icon={BookMarked}
                       title="No subjects found"
-                      description="Add subjects in the admin dashboard to see folders here."
+                      description={
+                        selectedSemester
+                          ? `No subjects assigned to Semester ${selectedSemester} yet.`
+                          : 'Add subjects in the admin dashboard to see folders here.'
+                      }
                     />
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-                      {subjects.map((subject) => (
+                      {visibleSubjects.map((subject) => (
                         <FolderCard
                           key={subject.id}
                           subject={subject}

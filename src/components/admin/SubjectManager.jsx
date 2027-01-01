@@ -6,6 +6,7 @@ import { LoadingSpinner } from '../ui/LoadingState';
 import EmptyState from '../ui/EmptyState';
 import { useSubjects } from '../../hooks/useSubjects';
 import { createSubject, updateSubject, deleteSubject } from '../../lib/api';
+import { SEMESTER_OPTIONS } from '../../lib/constants';
 
 const COLOR_PRESETS = [
   '#6366f1', '#10b981', '#f59e0b', '#3b82f6', '#ef4444',
@@ -17,17 +18,22 @@ export default function SubjectManager() {
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [form, setForm] = useState({ name: '', code: '', color: '#6366f1' });
+  const [form, setForm] = useState({ name: '', code: '', color: '#6366f1', semester: '' });
   const [saving, setSaving] = useState(false);
 
   const openCreate = () => {
-    setForm({ name: '', code: '', color: '#6366f1' });
+    setForm({ name: '', code: '', color: '#6366f1', semester: '' });
     setEditTarget(null);
     setShowForm(true);
   };
 
   const openEdit = (subject) => {
-    setForm({ name: subject.name, code: subject.code || '', color: subject.color || '#6366f1' });
+    setForm({
+      name: subject.name,
+      code: subject.code || '',
+      color: subject.color || '#6366f1',
+      semester: subject.semester ? String(subject.semester) : '',
+    });
     setEditTarget(subject);
     setShowForm(true);
   };
@@ -45,8 +51,12 @@ export default function SubjectManager() {
 
     setSaving(true);
     try {
+      const payload = {
+        ...form,
+        semester: form.semester ? Number(form.semester) : null,
+      };
       if (editTarget) {
-        const updated = await updateSubject(editTarget.id, form);
+        const updated = await updateSubject(editTarget.id, payload);
         setSubjects((prev) =>
           prev
             .map((s) => (s.id === editTarget.id ? updated : s))
@@ -54,7 +64,7 @@ export default function SubjectManager() {
         );
         toast.success('Subject updated');
       } else {
-        const created = await createSubject(form);
+        const created = await createSubject(payload);
         setSubjects((prev) =>
           [...prev, created].sort((a, b) => (a.name || '').localeCompare(b.name || ''))
         );
@@ -113,9 +123,16 @@ export default function SubjectManager() {
                 style={{ background: subject.color || '#6366f1' }}
               />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-[var(--color-text)]">
-                  {subject.name}
-                </p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="text-sm font-medium text-[var(--color-text)]">
+                    {subject.name}
+                  </p>
+                  {subject.semester && (
+                    <span className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-[0.06em] border border-[var(--color-border-light)] bg-[var(--color-surface-2)] text-[var(--color-text-muted)]">
+                      Sem {subject.semester}
+                    </span>
+                  )}
+                </div>
                 {subject.code && (
                   <p className="text-xs text-[var(--color-text-dim)] font-mono">{subject.code}</p>
                 )}
@@ -176,6 +193,24 @@ export default function SubjectManager() {
               placeholder="e.g. CS201"
               className="input-field min-h-[42px]"
             />
+          </div>
+          <div>
+            <label htmlFor="subject-semester" className="text-sm font-medium text-[var(--color-text)] block mb-1.5">
+              Semester
+            </label>
+            <select
+              id="subject-semester"
+              value={form.semester}
+              onChange={(e) => setForm((prev) => ({ ...prev, semester: e.target.value }))}
+              className="input-field min-h-[42px]"
+            >
+              <option value="">Not assigned (shown in all)</option>
+              {SEMESTER_OPTIONS.map((sem) => (
+                <option key={sem} value={String(sem)}>
+                  Semester {sem}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="text-sm font-medium text-[var(--color-text)] block mb-1.5">

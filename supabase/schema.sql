@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS subjects (
   name       TEXT NOT NULL,
   code       TEXT,
   color      TEXT DEFAULT '#6366f1',
+  semester   INTEGER CHECK (semester IS NULL OR (semester >= 1 AND semester <= 12)),
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -218,4 +219,18 @@ CREATE POLICY "Service role full access push_subscriptions" ON push_subscription
 -- ALTER PUBLICATION supabase_realtime ADD TABLE subjects;
 -- ALTER PUBLICATION supabase_realtime ADD TABLE notes;
 -- ALTER PUBLICATION supabase_realtime ADD TABLE app_settings;
+
+-- ============================================================
+-- MIGRATION: Multi-Semester Support (Run on existing DBs)
+-- ============================================================
+-- ALTER TABLE subjects
+--   ADD COLUMN IF NOT EXISTS semester INTEGER
+--   CHECK (semester IS NULL OR (semester >= 1 AND semester <= 12));
+--
+-- -- Tag all existing subjects as Semester 3:
+-- UPDATE subjects SET semester = 3 WHERE semester IS NULL;
+--
+-- -- (Optional) Set initial active semester in app_settings:
+-- INSERT INTO app_settings (key, value) VALUES ('active_semester', '4')
+--   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 

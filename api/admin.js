@@ -190,9 +190,9 @@ function timingSafeCompare(a, b) {
 
 // ── Payload validators (whitelist allowed fields) ──────────────
 const POST_FIELDS = ['title', 'content', 'type', 'subject_id', 'is_pinned', 'pinned_until', 'status', 'publish_at', 'due_date', 'created_at', 'tags', 'links'];
-const SUBJECT_FIELDS = ['name', 'code', 'color'];
+const SUBJECT_FIELDS = ['name', 'code', 'color', 'semester'];
 const NOTE_FIELDS = ['title', 'subtitle', 'subject_id', 'url', 'tags', 'sort_order'];
-const ALLOWED_SETTING_KEYS = ['college_material_url'];
+const ALLOWED_SETTING_KEYS = ['college_material_url', 'active_semester'];
 
 function pick(obj, fields) {
   if (!obj || typeof obj !== 'object') return {};
@@ -378,6 +378,12 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'URL must begin with http:// or https://' });
       }
     }
+    if (key === 'active_semester' && trimmed !== '') {
+      const num = Number(trimmed);
+      if (!Number.isInteger(num) || num < 1 || num > 12) {
+        return res.status(400).json({ error: 'Semester must be empty or a whole number between 1 and 12.' });
+      }
+    }
   }
 
   if (!supabase) {
@@ -469,12 +475,28 @@ export default async function handler(req, res) {
         result = await supabase.from('posts').delete().in('id', ids);
         break;
       }
-      case 'createSubject':
-        result = await supabase.from('subjects').insert(pick(payload, SUBJECT_FIELDS)).select().single();
+      case 'createSubject': {
+        const subjectData = pick(payload, SUBJECT_FIELDS);
+        if (subjectData.semester === '' || subjectData.semester === undefined) {
+          subjectData.semester = null;
+        } else if (subjectData.semester !== null) {
+          const num = Number(subjectData.semester);
+          subjectData.semester = Number.isInteger(num) && num >= 1 && num <= 12 ? num : null;
+        }
+        result = await supabase.from('subjects').insert(subjectData).select().single();
         break;
+      }
       case 'updateSubject': {
         if (!payload?.id) return res.status(400).json({ error: 'Missing subject ID.' });
         const updates = pick(payload.updates, SUBJECT_FIELDS);
+        if ('semester' in updates) {
+          if (updates.semester === '' || updates.semester === null || updates.semester === undefined) {
+            updates.semester = null;
+          } else {
+            const num = Number(updates.semester);
+            updates.semester = Number.isInteger(num) && num >= 1 && num <= 12 ? num : null;
+          }
+        }
         result = await supabase.from('subjects').update(updates).eq('id', payload.id).select().single();
         break;
       }
@@ -571,6 +593,12 @@ export default async function handler(req, res) {
         if (key === 'college_material_url') {
           if (!/^https?:\/\//i.test(trimmed)) {
             return res.status(400).json({ error: 'URL must begin with http:// or https://' });
+          }
+        }
+        if (key === 'active_semester' && trimmed !== '') {
+          const num = Number(trimmed);
+          if (!Number.isInteger(num) || num < 1 || num > 12) {
+            return res.status(400).json({ error: 'Semester must be empty or a whole number between 1 and 12.' });
           }
         }
         result = await supabase

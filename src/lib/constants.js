@@ -71,7 +71,10 @@ export const DEFAULT_COLLEGE_MATERIAL_URL = 'https://drive.google.com/drive/fold
 
 export const SETTING_KEYS = {
   COLLEGE_MATERIAL_URL: 'college_material_url',
+  ACTIVE_SEMESTER: 'active_semester',
 };
+
+export const SEMESTER_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /* ── Push Notifications ── */
 export const NOTIFICATION_PREFS_KEY = 'batchhub_notification_prefs';
