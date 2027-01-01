@@ -181,7 +181,8 @@ When adding a new feature, follow this checklist:
 7. **Constants** → Add any new enums/config to `lib/constants.js`
 8. **Demo data** → Update `lib/demoData.js` to include sample data for the new feature
 9. **Design tokens** → Add CSS variables to `index.css` `@theme` block if new colours/sizes are needed
-10. **Documentation & Version Control** → Update system markdown files (`AGENTS.md`, `TASKS.md`, `ARCHITECTURE.md`, `PRD.md`, `REQUIREMENTS.md`, `TECH_STACK.md`, `README.md`) & push the code to GitHub
+10. **Responsive optimization** → Optimize and verify every new feature/UI change across **laptop/desktop**, **tablet**, and **mobile** viewports (proper spacing, wrapping, touch targets ≥40px, no horizontal overflow)
+11. **Documentation & Version Control** → Update system markdown files (`AGENTS.md`, `TASKS.md`, `ARCHITECTURE.md`, `PRD.md`, `REQUIREMENTS.md`, `TECH_STACK.md`, `README.md`) & push the code to GitHub
 
 ---
 
@@ -190,6 +191,7 @@ When adding a new feature, follow this checklist:
 | Pitfall | Correct Approach |
 |---------|-----------------|
 | Forgetting demo mode fallback | Always add `if (!isSupabaseConfigured())` branch |
+| Skipping responsive optimization | Always optimize new features and UI changes for laptop/desktop, tablet, and mobile viewports |
 | Adding rounded corners | All `--radius-*` tokens are `0px` — this is intentional |
 | Using colourful type badges | The design is monochromatic — types use `var(--color-text)` variants |
 | Overusing warm amber accent | Use `--color-amber` sparingly (focal highlights, urgency, thin rules, subtle hover glow) to preserve monochromatic editorial baseline |
