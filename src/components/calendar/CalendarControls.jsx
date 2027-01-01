@@ -164,7 +164,7 @@ export default function CalendarControls({
             <button
               type="button"
               onClick={onToggleSearch}
-              className={`px-3 py-2 min-h-[40px] sm:min-h-[38px] text-[11px] sm:text-[var(--text-xs)] font-mono flex items-center justify-center gap-1.5 transition-colors border shrink-0 ${
+              className={`px-3 py-2 min-h-[40px] min-w-[40px] sm:min-h-[38px] text-[11px] sm:text-[var(--text-xs)] font-mono flex items-center justify-center gap-1.5 transition-colors border shrink-0 ${
                 searchOpen || search
                   ? 'bg-[var(--color-surface-3)] border-[var(--color-amber)] text-[var(--color-amber)] font-bold'
                   : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] active:bg-[var(--color-surface-3)]'
@@ -302,7 +302,7 @@ export default function CalendarControls({
         </span>
         <button
           onClick={() => onSubjectChange(null)}
-          className={`px-2.5 sm:px-3 py-1 sm:py-1.5 min-h-[36px] sm:min-h-[34px] text-[11px] sm:text-[var(--text-xs)] font-medium whitespace-nowrap transition-colors active:scale-[0.98] ${
+          className={`px-2.5 sm:px-3 py-1.5 min-h-[40px] sm:min-h-[34px] text-[11px] sm:text-[var(--text-xs)] font-medium whitespace-nowrap transition-colors active:scale-[0.98] ${
             !selectedSubject
               ? 'badge-inverse font-semibold border border-[var(--color-text)]'
               : 'bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[var(--color-border-light)] hover:text-[var(--color-text)] active:bg-[var(--color-surface)]'
@@ -314,7 +314,7 @@ export default function CalendarControls({
           <button
             key={subject.id}
             onClick={() => onSubjectChange(selectedSubject === subject.id ? null : subject.id)}
-            className={`px-2.5 sm:px-3 py-1 sm:py-1.5 min-h-[36px] sm:min-h-[34px] text-[11px] sm:text-[var(--text-xs)] whitespace-nowrap transition-colors active:scale-[0.98] ${
+            className={`px-2.5 sm:px-3 py-1.5 min-h-[40px] sm:min-h-[34px] text-[11px] sm:text-[var(--text-xs)] whitespace-nowrap transition-colors active:scale-[0.98] ${
               selectedSubject === subject.id
                 ? 'badge-inverse font-semibold border border-[var(--color-text)]'
                 : 'bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[var(--color-border-light)] hover:text-[var(--color-text)] active:bg-[var(--color-surface)]'

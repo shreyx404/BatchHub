@@ -31,7 +31,7 @@ export default function Header() {
           <div className="w-7 h-7 sm:w-8 sm:h-8 bg-white flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105 border border-[var(--color-border)]">
             <img
               src="/batchhub-icon.png"
-              alt={APP_NAME}
+              alt=""
               width="32"
               height="32"
               decoding="async"

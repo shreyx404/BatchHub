@@ -18,6 +18,9 @@ import { APP_NAME } from '../lib/constants';
 function getSafeUrl(url) {
   if (!url || typeof url !== 'string') return '#';
   const trimmed = url.trim();
+  if (/^\/(?!\/)/.test(trimmed)) {
+    return trimmed;
+  }
   if (/^(https?:\/\/|mailto:)/i.test(trimmed)) {
     return trimmed;
   }
@@ -25,6 +28,25 @@ function getSafeUrl(url) {
     return `https://${trimmed}`;
   }
   return '#';
+}
+
+function getInternalPostPath(url) {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (/^\/post\/[^/?#]+/.test(trimmed)) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      typeof window !== 'undefined' &&
+      parsed.origin === window.location.origin &&
+      /^\/post\/[^/?#]+/.test(parsed.pathname)
+    ) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 export default function PostPage() {
@@ -238,13 +260,27 @@ export default function PostPage() {
             <div className="space-y-2">
               {post.links.map((link, i) => {
                 const safeHref = getSafeUrl(link.url);
+                const internalPath = getInternalPostPath(safeHref);
+                const linkClasses =
+                  'flex items-center gap-3 px-3.5 sm:px-4 py-3 sm:py-3.5 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border-light)] text-[var(--text-xs)] sm:text-[var(--text-sm)] text-[var(--color-accent-hover)] font-medium transition-all duration-300 group tracking-[0.005em] min-h-[44px]';
+
+                if (internalPath) {
+                  return (
+                    <Link key={i} to={internalPath} className={linkClasses}>
+                      <ArrowLeft size={15} className="shrink-0 rotate-180 text-[var(--color-text-dim)] group-hover:text-[var(--color-accent-hover)] transition-colors" />
+                      <span className="truncate flex-1 font-mono">{link.label || link.url}</span>
+                      <ArrowLeft size={13} className="ml-auto rotate-180 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </Link>
+                  );
+                }
+
                 return (
                   <a
                     key={i}
                     href={safeHref}
                     target={safeHref.startsWith('#') ? undefined : '_blank'}
                     rel={safeHref.startsWith('#') ? undefined : 'noopener noreferrer'}
-                    className="flex items-center gap-3 px-3.5 sm:px-4 py-3 sm:py-3.5 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border-light)] text-[var(--text-xs)] sm:text-[var(--text-sm)] text-[var(--color-accent-hover)] font-medium transition-all duration-300 group tracking-[0.005em] min-h-[44px]"
+                    className={linkClasses}
                   >
                     <ExternalLink size={15} className="shrink-0 text-[var(--color-text-dim)] group-hover:text-[var(--color-accent-hover)] transition-colors" />
                     <span className="truncate flex-1 font-mono">{link.label || link.url}</span>

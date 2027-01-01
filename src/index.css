@@ -883,7 +883,7 @@ textarea.input-field {
 
 :root[data-theme="dark"] .day-cell-other,
 .dark .day-cell-other {
-  opacity: 0.4;
+  opacity: 0.6;
 }
 
 .day-cell-today {
@@ -966,17 +966,17 @@ textarea.input-field {
 
 .event-chip-archived {
   background-color: #F7F7F6;
-  border: 1px solid #EAEAEA;
-  color: #888882;
-  opacity: 0.65;
+  border: 1px solid #D8D8D2;
+  color: #5C5C57;
+  opacity: 0.85;
 }
 
 :root[data-theme="dark"] .event-chip-archived,
 .dark .event-chip-archived {
   background-color: var(--color-surface-2);
-  border-color: var(--color-border);
-  opacity: 0.55;
-  color: var(--color-text-dim);
+  border-color: var(--color-border-light);
+  opacity: 0.82;
+  color: var(--color-text-muted);
 }
 
 .event-chip-normal {

@@ -78,7 +78,11 @@ export default function ArchivePage() {
   }, [selectedType, selectedSubject, debouncedSearch, sortBy, updateUrlParams]);
 
   const filters = useMemo(
-    () => ({ type: selectedType, subjectId: selectedSubject, search: debouncedSearch }),
+    () => ({
+      type: selectedType,
+      subjectId: selectedSubject === '__general__' ? null : selectedSubject,
+      search: debouncedSearch,
+    }),
     [selectedType, selectedSubject, debouncedSearch]
   );
 
@@ -108,12 +112,15 @@ export default function ArchivePage() {
     return subjects.filter((s) => Number(s.semester) === selectedSemester);
   }, [subjects, selectedSemester]);
 
-  // Filter posts by selected semester (when a semester chip is selected)
+  // Filter posts by selected semester (when a semester chip is selected) or General/Uncategorized
   const visiblePosts = useMemo(() => {
+    if (selectedSubject === '__general__') {
+      return posts.filter((p) => !p.subject_id);
+    }
     if (!selectedSemester) return posts;
     const allowedIds = new Set(semesterSubjects.map((s) => s.id));
     return posts.filter((p) => p.subject_id && allowedIds.has(p.subject_id));
-  }, [posts, selectedSemester, semesterSubjects]);
+  }, [posts, selectedSubject, selectedSemester, semesterSubjects]);
 
   // Group archived posts by subject for subject-wise history view
   const subjectGroups = useMemo(() => {
@@ -255,7 +262,7 @@ export default function ArchivePage() {
             <FilterBar
               selectedType={selectedType}
               onTypeChange={handleTypeChange}
-              selectedSubject={selectedSubject}
+              selectedSubject={selectedSubject === '__general__' ? null : selectedSubject}
               onSubjectChange={handleSubjectChange}
               subjects={semesterSubjects}
             />
@@ -279,7 +286,7 @@ export default function ArchivePage() {
               <ArchiveSortBar
                 sortBy={sortBy}
                 onSortChange={handleSortChange}
-                totalCount={selectedSemester ? visiblePosts.length : totalCount}
+                totalCount={selectedSemester || selectedSubject === '__general__' ? visiblePosts.length : totalCount}
                 loading={loading}
               />
             )}
@@ -323,58 +330,46 @@ export default function ArchivePage() {
             />
           ) : showSubjectFolders ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {subjectGroups.map(({ subject, posts: groupPosts }) => {
-                const isGeneral = subject.id === '__general__';
-                return (
-                  <button
-                    key={subject.id}
-                    type="button"
-                    disabled={isGeneral}
-                    onClick={() => {
-                      if (!isGeneral) handleSubjectChange(subject.id);
-                    }}
-                    className={`text-left p-5 bg-[var(--color-surface)] border border-[var(--color-border)] transition-all group flex flex-col justify-between gap-4 ${
-                      isGeneral
-                        ? 'opacity-80 cursor-default'
-                        : 'hover:border-[var(--color-amber)] hover:bg-[var(--color-surface-2)]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className="w-2.5 h-2.5 shrink-0 rotate-45"
-                          style={{ background: subject.color || 'var(--color-text-dim)' }}
-                        />
-                        {subject.code && (
-                          <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 border border-[var(--color-border)] text-[var(--color-text-dim)]">
-                            {subject.code}
-                          </span>
-                        )}
-                      </div>
-                      <FolderOpen
-                        size={18}
-                        className="text-[var(--color-text-dim)] group-hover:text-[var(--color-amber)] transition-colors shrink-0"
+              {subjectGroups.map(({ subject, posts: groupPosts }) => (
+                <button
+                  key={subject.id}
+                  type="button"
+                  onClick={() => handleSubjectChange(subject.id)}
+                  className="text-left p-5 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-amber)] hover:bg-[var(--color-surface-2)] transition-all group flex flex-col justify-between gap-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 shrink-0 rotate-45"
+                        style={{ background: subject.color || 'var(--color-text-dim)' }}
                       />
+                      {subject.code && (
+                        <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 border border-[var(--color-border)] text-[var(--color-text-dim)]">
+                          {subject.code}
+                        </span>
+                      )}
                     </div>
+                    <FolderOpen
+                      size={18}
+                      className="text-[var(--color-text-dim)] group-hover:text-[var(--color-amber)] transition-colors shrink-0"
+                    />
+                  </div>
 
-                    <div>
-                      <h3 className="font-display text-lg font-medium text-[var(--color-text)] group-hover:text-[var(--color-amber)] transition-colors">
-                        {subject.name}
-                      </h3>
-                      <p className="text-xs text-[var(--color-text-dim)] mt-1">
-                        {groupPosts.length} archived item{groupPosts.length === 1 ? '' : 's'}
-                      </p>
-                    </div>
+                  <div>
+                    <h2 className="font-display text-lg font-medium text-[var(--color-text)] group-hover:text-[var(--color-amber)] transition-colors">
+                      {subject.name}
+                    </h2>
+                    <p className="text-xs text-[var(--color-text-dim)] mt-1">
+                      {groupPosts.length} archived item{groupPosts.length === 1 ? '' : 's'}
+                    </p>
+                  </div>
 
-                    {!isGeneral && (
-                      <div className="flex items-center justify-between pt-3 border-t border-[var(--color-border)]/60 text-xs text-[var(--color-text-muted)] group-hover:text-[var(--color-text)]">
-                        <span>View history</span>
-                        <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
+                  <div className="flex items-center justify-between pt-3 border-t border-[var(--color-border)]/60 text-xs text-[var(--color-text-muted)] group-hover:text-[var(--color-text)]">
+                    <span>View history</span>
+                    <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </button>
+              ))}
             </div>
           ) : (
             <div className="opacity-90">

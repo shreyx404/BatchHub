@@ -7,7 +7,7 @@ const DEMO_SUBJECTS = [
   { id: 'subj-dt', name: 'DT', code: 'DT', color: '#10b981' },
   { id: 'subj-fds', name: 'FDS', code: 'FDS', color: '#f59e0b' },
   { id: 'subj-dcn', name: 'DCN', code: 'DCN', color: '#3b82f6' },
-  { id: 'subj-biot', name: 'BIot', code: 'BIot', color: '#ec4899' },
+  { id: 'subj-biot', name: 'BIoT', code: 'BIoT', color: '#ec4899' },
 ];
 
 // Helper to get dates relative to now

@@ -1,7 +1,13 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, ArrowLeft } from 'lucide-react';
+import { Home } from 'lucide-react';
+import { APP_NAME } from '../lib/constants';
 
 export default function NotFoundPage() {
+  useEffect(() => {
+    document.title = `Page Not Found — ${APP_NAME}`;
+  }, []);
+
   return (
     <div className="min-h-dvh flex flex-col items-center justify-center bg-[var(--color-bg)] px-4 text-center">
       <div className="animate-fade-in-up">

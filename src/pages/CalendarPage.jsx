@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { format, addMonths, subMonths, addWeeks, subWeeks } from 'date-fns';
+import { format, addMonths, subMonths, addWeeks, subWeeks, startOfWeek, endOfWeek } from 'date-fns';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import CalendarControls from '../components/calendar/CalendarControls';
@@ -73,16 +73,31 @@ export default function CalendarPage() {
     return result;
   }, [posts, selectedSubject, search, subjects]);
 
-  // Posts shown inside the Agenda view:
+  // Posts strictly within the currently visible Mon–Sun week (used for Week view subject counts)
+  const weekPosts = useMemo(() => {
+    const start = startOfWeek(currentDate, { weekStartsOn: 1 });
+    const end = endOfWeek(currentDate, { weekStartsOn: 1 });
+    return posts.filter((p) => {
+      if (!p.due_date) return false;
+      const d = new Date(p.due_date);
+      return d >= start && d <= end;
+    });
+  }, [posts, currentDate]);
+
+  // Posts shown inside the Agenda view: strictly scoped to the displayed month.
   // When browsing a past month, show that month's past/archived deadlines too.
   // When browsing current/future month, keep upcoming deadlines if any exist, otherwise show all deadlines for that month.
   const agendaPosts = useMemo(() => {
-    const withDue = filteredPosts.filter((p) => Boolean(p.due_date));
-    if (isPastMonth) return withDue;
+    const inMonth = filteredPosts.filter((p) => {
+      if (!p.due_date) return false;
+      const d = new Date(p.due_date);
+      return d.getFullYear() === year && d.getMonth() === month;
+    });
+    if (isPastMonth) return inMonth;
     const now = Date.now();
-    const upcoming = withDue.filter((p) => p.status !== 'archived' && new Date(p.due_date).getTime() >= now);
-    return upcoming.length > 0 ? upcoming : withDue;
-  }, [filteredPosts, isPastMonth]);
+    const upcoming = inMonth.filter((p) => p.status !== 'archived' && new Date(p.due_date).getTime() >= now);
+    return upcoming.length > 0 ? upcoming : inMonth;
+  }, [filteredPosts, isPastMonth, year, month]);
 
   // Group posts by date key (YYYY-MM-DD) — never wiped by Agenda filtering
   const postsByDate = useMemo(() => {
@@ -97,17 +112,33 @@ export default function CalendarPage() {
     return grouped;
   }, [filteredPosts]);
 
-  // Count posts by subject for filter chips (consistent across views)
+  // Count posts by subject for filter chips (scoped to the visible Month / Week / Agenda range)
   const postCountBySubject = useMemo(() => {
     const counts = {};
-    const sourcePosts = viewMode === 'agenda' ? agendaPosts : posts;
+    const sourcePosts =
+      viewMode === 'agenda'
+        ? agendaPosts
+        : viewMode === 'week'
+          ? weekPosts
+          : posts;
     for (const post of sourcePosts) {
       if (post.subject_id) {
         counts[post.subject_id] = (counts[post.subject_id] || 0) + 1;
       }
     }
     return counts;
-  }, [posts, viewMode, agendaPosts]);
+  }, [posts, viewMode, agendaPosts, weekPosts]);
+
+  // Total count for the active view scope
+  const activeViewTotal = useMemo(() => {
+    if (viewMode === 'agenda') return agendaPosts.length;
+    if (viewMode === 'week') {
+      return selectedSubject
+        ? weekPosts.filter((p) => p.subject_id === selectedSubject).length
+        : weekPosts.length;
+    }
+    return filteredPosts.length;
+  }, [viewMode, agendaPosts, weekPosts, filteredPosts, selectedSubject]);
 
   // Anchor Week view to selectedDate when switching from Month/Agenda if selectedDate belongs to the displayed month
   const handleViewModeChange = useCallback((nextMode) => {
@@ -190,7 +221,7 @@ export default function CalendarPage() {
             selectedSubject={selectedSubject}
             onSubjectChange={setSelectedSubject}
             postCountBySubject={postCountBySubject}
-            totalPosts={viewMode === 'agenda' ? agendaPosts.length : filteredPosts.length}
+            totalPosts={activeViewTotal}
             search={search}
             onSearchChange={setSearch}
             searchOpen={searchOpen}

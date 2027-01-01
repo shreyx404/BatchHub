@@ -177,12 +177,12 @@ export default function CalendarGrid({ year, month, postsByDate, selectedDate, o
             <span className="text-[var(--color-text)] font-medium">Due &lt; 24h</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[var(--color-surface-3)] border border-[var(--color-border-light)]" />
+            <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[var(--color-surface-3)] border border-[var(--color-text-dim)]" />
             <span className="text-[var(--color-text)] font-medium">Upcoming (Active)</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[var(--color-surface-2)] border border-[var(--color-border)] opacity-60" />
-            <span className="text-[var(--color-text-dim)]">Past / Archived (Greyed Out)</span>
+            <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[var(--color-surface-2)] border border-[var(--color-text-dim)]/60 opacity-80" />
+            <span className="text-[var(--color-text-muted)]">Past / Archived (Greyed Out)</span>
           </div>
         </div>
       </div>
@@ -219,7 +219,7 @@ function EventChip({ post }) {
             isUrgent
               ? 'text-red-600 dark:text-white'
               : isFaded
-                ? 'text-[var(--color-text-dim)]'
+                ? 'text-[var(--color-text-muted)]'
                 : isDraft
                   ? 'text-amber-700 dark:text-amber-300'
                   : 'text-[var(--color-text)]'
@@ -232,7 +232,7 @@ function EventChip({ post }) {
             isUrgent
               ? 'text-red-600 dark:text-white'
               : isFaded
-                ? 'text-[var(--color-text-dim)]'
+                ? 'text-[var(--color-text-muted)]'
                 : isDraft
                   ? 'text-amber-700 dark:text-amber-400'
                   : 'text-[var(--color-text-muted)]'
@@ -246,7 +246,7 @@ function EventChip({ post }) {
           isUrgent
             ? 'text-red-700 dark:text-[#fff] font-semibold'
             : isFaded
-              ? 'text-[var(--color-text-dim)]'
+              ? 'text-[var(--color-text-muted)]'
               : isDraft
                 ? 'text-amber-800 dark:text-amber-100 font-semibold'
                 : 'text-[var(--color-text)]'

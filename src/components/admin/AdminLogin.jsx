@@ -274,6 +274,7 @@ export default function AdminLogin({ onLogin }) {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 disabled={isLocked || loading}
+                autoComplete="current-password"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck="false"

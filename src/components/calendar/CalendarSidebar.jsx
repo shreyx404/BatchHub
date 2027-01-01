@@ -69,7 +69,7 @@ export default function CalendarSidebar({
                   <button
                     onClick={() => onSelectDate(null)}
                     title="Clear selected date"
-                    className="text-[var(--color-text-dim)] hover:text-[var(--color-text)] transition-colors p-1 min-h-[36px] min-w-[36px] flex items-center justify-center"
+                    className="text-[var(--color-text-dim)] hover:text-[var(--color-text)] transition-colors p-1 min-h-[40px] min-w-[40px] flex items-center justify-center"
                     aria-label="Clear selected date"
                   >
                     <X size={13} />
@@ -99,7 +99,7 @@ export default function CalendarSidebar({
                 <button
                   onClick={() => onSelectDate(null)}
                   title="Clear selected date"
-                  className="text-[var(--color-text-dim)] hover:text-[var(--color-text)] transition-colors p-1 min-h-[36px] min-w-[36px] flex items-center justify-center"
+                  className="text-[var(--color-text-dim)] hover:text-[var(--color-text)] transition-colors p-1 min-h-[40px] min-w-[40px] flex items-center justify-center"
                   aria-label="Clear selected date"
                 >
                   <X size={13} />
@@ -120,7 +120,7 @@ export default function CalendarSidebar({
                 {onSelectDate && (
                   <button
                     onClick={() => onSelectDate(null)}
-                    className="mt-3.5 px-3 py-1 text-[10px] font-mono border border-[var(--color-border)] bg-[var(--color-surface-3)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)] transition-colors"
+                    className="mt-3.5 px-4 py-2 min-h-[40px] text-[10px] font-mono border border-[var(--color-border)] bg-[var(--color-surface-3)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)] transition-colors"
                   >
                     Clear Selection
                   </button>
@@ -285,7 +285,7 @@ function InspectorCard({ post, isAdmin }) {
         )}
         <h3
           className={`text-base sm:text-lg font-display font-semibold leading-snug tracking-[-0.01em] ${
-            isFaded ? 'text-[var(--color-text-dim)]' : 'text-[var(--color-text)]'
+            isFaded ? 'text-[var(--color-text)] opacity-85' : 'text-[var(--color-text)]'
           }`}
         >
           {post.title}
@@ -301,13 +301,13 @@ function InspectorCard({ post, isAdmin }) {
         )}
       </div>
 
-      {/* Resource links */}
+      {/* Resource links (capped at 3 inline so View Details stays above the fold) */}
       {links.length > 0 && (
         <div className="flex flex-col gap-2 pt-3 border-t border-[var(--color-border)]">
           <div className="text-[9px] font-mono text-[var(--color-text-dim)] uppercase tracking-wider">
-            Attached Links
+            Attached Links ({links.length})
           </div>
-          {links.map((link, i) => (
+          {links.slice(0, 3).map((link, i) => (
             <a
               key={i}
               href={link.url}
@@ -315,7 +315,7 @@ function InspectorCard({ post, isAdmin }) {
               rel="noopener noreferrer"
               className={`flex items-center justify-between p-2.5 sm:p-3 min-h-[42px] sm:min-h-[38px] border transition-colors active:bg-[var(--color-surface-3)] ${
                 isFaded
-                  ? 'bg-[var(--color-surface-2)] border-[var(--color-border)] text-[var(--color-text-dim)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
+                  ? 'bg-[var(--color-surface-2)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
                   : 'bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-text)] hover:bg-[var(--color-surface-2)] text-[var(--text-xs)] text-[var(--color-text)]'
               }`}
             >
@@ -325,6 +325,14 @@ function InspectorCard({ post, isAdmin }) {
               </div>
             </a>
           ))}
+          {links.length > 3 && (
+            <Link
+              to={`/post/${post.id}`}
+              className="text-[10px] font-mono text-[var(--color-amber)] hover:underline pt-0.5"
+            >
+              +{links.length - 3} more link{links.length - 3 === 1 ? '' : 's'} — open full post
+            </Link>
+          )}
         </div>
       )}
 

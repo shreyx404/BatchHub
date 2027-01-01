@@ -2,13 +2,14 @@ import PostCard from './PostCard';
 import EmptyState from '../ui/EmptyState';
 import { Search } from 'lucide-react';
 
-export default function PostGrid({ posts, loading }) {
+export default function PostGrid({ posts, loading, emptyAction = null }) {
   if (!loading && posts.length === 0) {
     return (
       <EmptyState
         icon={Search}
         title="No posts found"
         description="Try adjusting your search or filters to find what you're looking for."
+        action={emptyAction}
       />
     );
   }

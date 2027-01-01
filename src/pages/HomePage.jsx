@@ -289,7 +289,26 @@ export default function HomePage() {
             </div>
           ) : (
             /* Filtered view — flat list, no sections */
-            <PostGrid posts={remainingPosts.length > 0 ? remainingPosts : posts} loading={loading} />
+            <PostGrid
+              posts={remainingPosts.length > 0 ? remainingPosts : posts}
+              loading={loading}
+              emptyAction={
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearTimeout(searchTimerRef.current);
+                    setSearch('');
+                    setDebouncedSearch('');
+                    setSelectedType(null);
+                    setSelectedSubject(null);
+                    updateUrlParams(null, null, '');
+                  }}
+                  className="px-4 py-2 min-h-[40px] border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-border-light)] text-[var(--text-xs)] font-mono uppercase tracking-[0.06em] text-[var(--color-text)] transition-colors"
+                >
+                  Reset filters
+                </button>
+              }
+            />
           )}
         </div>
       </main>

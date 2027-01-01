@@ -298,12 +298,12 @@ export default function CalendarWeekView({
             <span className="text-[var(--color-text)] font-medium">Due &lt; 24h</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[var(--color-surface-3)] border border-[var(--color-border-light)]" />
+            <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[var(--color-surface-3)] border border-[var(--color-text-dim)]" />
             <span className="text-[var(--color-text)] font-medium">Upcoming (Active)</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[var(--color-surface-2)] border border-[var(--color-border)] opacity-60" />
-            <span className="text-[var(--color-text-dim)]">Past / Archived</span>
+            <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[var(--color-surface-2)] border border-[var(--color-text-dim)]/60 opacity-80" />
+            <span className="text-[var(--color-text-muted)]">Past / Archived</span>
           </div>
         </div>
         <div className="flex items-center gap-2 text-[9px] sm:text-[10px] font-mono text-[var(--color-text-dim)]">
