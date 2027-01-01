@@ -66,7 +66,7 @@ export function ThemeProvider({ children }) {
     // Update browser status bar / theme-color
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', effectiveTheme === 'light' ? '#F8F7F4' : '#050505');
+      metaThemeColor.setAttribute('content', effectiveTheme === 'light' ? '#F8F7F4' : '#000000');
     }
   }, [effectiveTheme]);
 

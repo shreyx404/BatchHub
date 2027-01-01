@@ -7,7 +7,7 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#000000",
-  "theme_color": "#050505",
+  "theme_color": "#000000",
   "categories": ["education", "productivity"],
   "icons": [
     {

@@ -107,7 +107,7 @@ public/
 
 - **Tailwind CSS v4** with `@theme` block in `index.css` for design tokens
 - Use CSS variables from the design system (`var(--color-*)`, `var(--text-*)`)
-- Surface elevation ladder: `--color-bg` (`#000000`), `--color-surface` (`#050505`), `--color-surface-2` (`#0A0A0A`), `--color-surface-3` (`#111111`), `--color-surface-hover` (`#141414`)
+- Surface elevation ladder: `--color-bg` (`#000000`), `--color-surface` (`#000000`), `--color-surface-2` (`#0c0c0c`), `--color-surface-3` (`#141414`), `--color-surface-hover` (`#171717`)
 - Warm amber accent tokens: `--color-amber` (`#D4A574`), `--color-amber-dim`, `--color-amber-glow` for subtle focal points and urgent deliverable highlights
 - Custom utility classes defined in `index.css`: `.glass`, `.glass-strong`, `.skeleton`, `.prose`, `.input-field`, `.line-clamp-*`, `.scrollbar-hide`, `.section-divider`, `.grain-overlay`, `.scroll-reveal`
 - CSS animations: `animate-fade-in`, `stagger-children`, `animate-count-pulse`, `animate-diamond-pulse`, `scroll-reveal`

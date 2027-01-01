@@ -105,7 +105,7 @@ BatchHub is built with a modern JAMstack architecture: a React SPA frontend host
 | Token | Value | Role |
 |-------|-------|------|
 | `--color-bg` | `#000000` | Deepest page background (pure black) |
-| `--color-surface` | `#050505` | Primary content surface |
+| `--color-surface` | `#000000` | Primary OLED-black content surface |
 | `--color-surface-2` | `#0A0A0A` | Elevated card containers / subsurfaces |
 | `--color-surface-3` | `#111111` | Highest elevation / inputs / pills |
 | `--color-surface-hover` | `#141414` | Interactive hover highlight |
