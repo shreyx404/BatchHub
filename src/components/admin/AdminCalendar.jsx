@@ -10,7 +10,8 @@ import LoadingState from '../ui/LoadingState';
 import ErrorState from '../ui/ErrorState';
 import { useCalendarPosts } from '../../hooks/useCalendar';
 import { useSubjects } from '../../hooks/useSubjects';
-import { CalendarClock, Plus } from 'lucide-react';
+import { useActiveSemester } from '../../hooks/useActiveSemester';
+import { Plus } from 'lucide-react';
 
 export default function AdminCalendar() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -18,6 +19,8 @@ export default function AdminCalendar() {
   const [selectedDate, setSelectedDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [selectedSubject, setSelectedSubject] = useState(null);
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'published' | 'overdue' | 'archived' | 'draft'
+  const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const navigate = useNavigate();
 
@@ -26,6 +29,7 @@ export default function AdminCalendar() {
 
   const { posts, loading, error } = useCalendarPosts(year, month, { includeDrafts: true });
   const { subjects } = useSubjects();
+  const { activeSemester } = useActiveSemester();
 
   // Status counts for filter chips
   const statusCounts = useMemo(() => {
@@ -57,12 +61,27 @@ export default function AdminCalendar() {
     };
   }, [posts]);
 
-  // Filter posts by subject, status, and viewMode
+  // Filter posts by subject, search, status, and viewMode
   const filteredPosts = useMemo(() => {
     const now = new Date();
+    const q = search.trim().toLowerCase();
+    const subjectMap = q ? new Map((subjects || []).map((s) => [s.id, s])) : null;
+
     return posts.filter((p) => {
       if (selectedSubject && p.subject_id !== selectedSubject) {
         return false;
+      }
+      if (q) {
+        const subj = p.subject_id ? subjectMap.get(p.subject_id) : null;
+        const matches =
+          p.title?.toLowerCase().includes(q) ||
+          p.content?.toLowerCase().includes(q) ||
+          p.tags?.some((t) => t.toLowerCase().includes(q)) ||
+          subj?.name?.toLowerCase().includes(q) ||
+          subj?.code?.toLowerCase().includes(q) ||
+          p.subjects?.name?.toLowerCase().includes(q) ||
+          p.subjects?.code?.toLowerCase().includes(q);
+        if (!matches) return false;
       }
       if (viewMode === 'agenda') {
         // In Agenda view, never include archived or past posts
@@ -82,7 +101,7 @@ export default function AdminCalendar() {
       }
       return true;
     });
-  }, [posts, selectedSubject, statusFilter, viewMode]);
+  }, [posts, selectedSubject, search, subjects, statusFilter, viewMode]);
 
   // Group posts by date key (YYYY-MM-DD)
   const postsByDate = useMemo(() => {
@@ -154,46 +173,53 @@ export default function AdminCalendar() {
   }, []);
 
   return (
-    <div className="space-y-4 sm:space-y-5 animate-fade-in">
-      {/* Page Title & Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[var(--color-border)]">
+    <div className="space-y-4 sm:space-y-5 w-full animate-fade-in">
+      {/* Page Title Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 sm:pb-4 border-b border-[var(--color-border)]">
         <div>
-          <div className="flex items-center gap-1.5 text-[10px] font-mono text-[var(--color-text-dim)] uppercase tracking-widest mb-1">
-            <CalendarClock size={12} />
-            <span>ADMIN DEADLINE CALENDAR</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <h2 className="text-xl sm:text-2xl font-display font-medium text-[var(--color-text)] tracking-[-0.01em]">
-              Deadlines & Schedule
-            </h2>
-            <button
-              onClick={() => navigate('/admin/create')}
-              className="btn-primary flex items-center gap-1.5 px-3 py-1 text-[11px] font-mono font-bold transition-colors"
-            >
-              <Plus size={12} />
-              <span>New Deadline</span>
-            </button>
-          </div>
+          <h2 className="text-xl sm:text-2xl font-display font-medium text-[var(--color-text)] tracking-[-0.01em]">
+            Deadlines &amp; Schedule
+          </h2>
+          <p className="text-[length:var(--text-xs)] text-[var(--color-text-muted)] mt-1 font-light">
+            Inspect, filter, and manage batch deadlines across month, week, and agenda views.
+          </p>
         </div>
 
-        <CalendarControls
-          currentDate={currentDate}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          onPrev={handlePrev}
-          onNext={handleNext}
-          onToday={handleToday}
-          subjects={subjects}
-          selectedSubject={selectedSubject}
-          onSubjectChange={setSelectedSubject}
-          postCountBySubject={postCountBySubject}
-          totalPosts={filteredPosts.length}
-          showStatusFilters={viewMode !== 'agenda'}
-          statusFilter={statusFilter}
-          onStatusFilterChange={setStatusFilter}
-          statusCounts={statusCounts}
-        />
+        <button
+          type="button"
+          onClick={() => navigate('/admin/create')}
+          className="btn-primary flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-sm font-semibold transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+        >
+          <Plus size={14} />
+          New Deadline
+        </button>
       </div>
+
+      {/* Organized Calendar Controls & Filters */}
+      <CalendarControls
+        currentDate={currentDate}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        onPrev={handlePrev}
+        onNext={handleNext}
+        onToday={handleToday}
+        subjects={subjects}
+        selectedSubject={selectedSubject}
+        onSubjectChange={setSelectedSubject}
+        postCountBySubject={postCountBySubject}
+        totalPosts={filteredPosts.length}
+        showStatusFilters={viewMode !== 'agenda'}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        statusCounts={statusCounts}
+        search={search}
+        onSearchChange={setSearch}
+        searchOpen={searchOpen}
+        onToggleSearch={() => setSearchOpen((prev) => !prev)}
+        fullWidth
+        subjectFilterMode="select"
+        activeSemester={activeSemester}
+      />
 
       {/* Main content */}
       {error ? (

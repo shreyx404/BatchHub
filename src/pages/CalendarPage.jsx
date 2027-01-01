@@ -198,18 +198,19 @@ export default function CalendarPage() {
       <Header />
 
       <main className="flex-1 mx-auto w-full max-w-[1400px] px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
-        {/* Page Title & Controls */}
-        <div className="animate-fade-in flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[var(--color-border)]">
-          <div>
-            <div className="flex items-center gap-1.5 text-[10px] font-mono text-[var(--color-text-dim)] uppercase tracking-widest mb-1">
-              <CalendarClock size={12} />
-              <span>ACADEMIC TIMETABLE</span>
-            </div>
-            <h1 className="text-[1.75rem] sm:text-[2.25rem] md:text-[2.75rem] font-display font-semibold text-[var(--color-text)] tracking-[-0.025em] leading-[1.08]">
-              Deadlines & Schedule
-            </h1>
+        {/* Page Title */}
+        <div className="animate-fade-in pb-3 sm:pb-4 border-b border-[var(--color-border)]">
+          <div className="flex items-center gap-1.5 text-[10px] font-mono text-[var(--color-text-dim)] uppercase tracking-widest mb-1">
+            <CalendarClock size={12} />
+            <span>ACADEMIC TIMETABLE</span>
           </div>
+          <h1 className="text-[1.75rem] sm:text-[2.25rem] md:text-[2.75rem] font-display font-semibold text-[var(--color-text)] tracking-[-0.025em] leading-[1.08]">
+            Deadlines &amp; Schedule
+          </h1>
+        </div>
 
+        {/* Controls */}
+        <div className="animate-fade-in">
           <CalendarControls
             currentDate={currentDate}
             viewMode={viewMode}
@@ -226,6 +227,9 @@ export default function CalendarPage() {
             onSearchChange={setSearch}
             searchOpen={searchOpen}
             onToggleSearch={() => setSearchOpen((prev) => !prev)}
+            fullWidth
+            subjectFilterMode="select"
+            activeSemester={activeSemester}
           />
         </div>
 

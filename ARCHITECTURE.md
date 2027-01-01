@@ -217,7 +217,7 @@ Response → UI updates immediately in active folder and updates folder counter 
     │
     ├── <CalendarPage> (Lazy)      // "/calendar" — Full-page academic deadlines calendar
     │   ├── <Header>               // Sticky nav with active Calendar link
-    │   ├── <CalendarControls>     // Multi-mode switcher (MONTH/WEEK/AGENDA), dynamic date navigator, TODAY button, subject filter chips
+    │   ├── <CalendarControls>     // 3-tier full-width controls: nav + TODAY | view mode + SEARCH | bordered filter strip (semester-grouped Subject select & optional Status chips)
     │   ├── <CalendarGrid>         // 7-column monthly grid with urgency indicators (<24h red badges) [Month View]
     │   ├── <CalendarWeekView>     // 7-column weekly timetable with horizontal touch scrolling [Week View]
     │   ├── <CalendarAgendaView>   // Chronological timeline view grouped by date with sticky date headers and contained independent scroll (active upcoming deadlines only) [Agenda View]
