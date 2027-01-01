@@ -81,7 +81,7 @@ BatchHub is built with a modern JAMstack architecture: a React SPA frontend host
 
 | Font | Family | Usage |
 |------|--------|-------|
-| **Playfair Display** | Serif (self-hosted `.woff2`) | Headings (`h1`–`h4`), display text, oversized hero, post titles |
+| **Playfair Display** | Serif (self-hosted `.woff2`) | Headings (`h1`–`h4`), display text, page titles, post titles |
 | **Inter** | Sans-serif (self-hosted `.woff2`) | Body text, labels, UI elements, meta information |
 | **JetBrains Mono** | Monospace (self-hosted `.woff2`) | Timestamps, code blocks, technical labels, countdown units, subject badges |
 
@@ -96,9 +96,9 @@ BatchHub is built with a modern JAMstack architecture: a React SPA frontend host
 | `--text-xl` | 20px | H3, sub-headings |
 | `--text-2xl` | 26px | H2, stat numbers, PostCard titles |
 | `--text-3xl` | 34px | H1 in prose |
-| `--text-4xl` | 44px | Hero heading (mobile) |
-| `--text-5xl` | 56px | Hero heading (tablet) |
-| `--text-6xl` | 72px | Oversized editorial hero heading (desktop) |
+| `--text-4xl` | 44px | Page display heading (mobile) |
+| `--text-5xl` | 56px | Page display heading (tablet) |
+| `--text-6xl` | 80px | Oversized editorial page heading (desktop, e.g., Notes) |
 
 ### Colour Palette & Surface Elevation Ladder
 

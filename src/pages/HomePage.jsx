@@ -175,34 +175,31 @@ export default function HomePage() {
       <Header />
 
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-5 py-4 sm:py-6">
-        {/* ── Hero Section — Editorial Elevated ── */}
-        <div className="animate-fade-in grain-overlay pt-8 sm:pt-12 md:pt-16 pb-6 sm:pb-8 md:pb-10 relative">
-          <div className="relative z-10">
-            <h1 className="text-[3rem] xs:text-[3.5rem] sm:text-[4.5rem] md:text-[var(--text-6xl)] font-display font-semibold text-[var(--color-text)] tracking-[-0.03em] leading-[1.02]">
-              {APP_NAME}
-            </h1>
-            {/* Thin rule separator */}
-            <div className="w-16 sm:w-24 h-[1px] bg-[var(--color-amber)] mt-4 sm:mt-5 mb-3 sm:mb-4" />
-            <p className="text-[var(--text-sm)] sm:text-[var(--text-base)] font-light text-[var(--color-text-muted)] tracking-[0.02em] leading-relaxed uppercase" style={{ fontVariant: 'all-small-caps' }}>
-              {APP_TAGLINE}
-            </p>
-            {/* Live stats */}
-            {!loading && posts.length > 0 && (
-              <div className="flex items-center gap-3 sm:gap-4 mt-4 sm:mt-5">
-                <span className="text-[10px] sm:text-[var(--text-xs)] font-mono tracking-[0.06em] uppercase text-[var(--color-text-dim)]">
-                  {stats.total} active
-                </span>
-                {stats.dueThisWeek > 0 && (
-                  <>
-                    <span className="text-[var(--color-border-light)]">·</span>
-                    <span className="text-[10px] sm:text-[var(--text-xs)] font-mono tracking-[0.06em] uppercase text-[var(--color-amber)]">
-                      {stats.dueThisWeek} due this week
-                    </span>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+        {/* ── Compact Intro Strip (branding lives in sticky Header) ── */}
+        <div className="animate-fade-in pt-0 pb-4 sm:pb-5 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1.5 sm:gap-4">
+          <h1 className="sr-only">{APP_NAME}</h1>
+          <p
+            className="text-[length:var(--text-sm)] sm:text-[length:var(--text-base)] font-light text-[var(--color-text-muted)] tracking-[0.02em] leading-relaxed uppercase text-balance"
+            style={{ fontVariant: 'all-small-caps' }}
+          >
+            {APP_TAGLINE}
+          </p>
+          {/* Live stats */}
+          {!loading && posts.length > 0 && (
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="text-[length:var(--text-xs)] font-mono tracking-[0.06em] uppercase text-[var(--color-text-muted)]">
+                {stats.total} active
+              </span>
+              {stats.dueThisWeek > 0 && (
+                <>
+                  <span className="text-[var(--color-text-dim)]" aria-hidden="true">·</span>
+                  <span className="text-[length:var(--text-xs)] font-mono tracking-[0.06em] uppercase text-[var(--color-amber)]">
+                    {stats.dueThisWeek} due this week
+                  </span>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="space-y-8 sm:space-y-10 md:space-y-12">

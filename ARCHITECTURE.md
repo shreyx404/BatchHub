@@ -204,7 +204,7 @@ Response → UI updates immediately in active folder and updates folder counter 
     ├── <HomePage>                 // "/" — Main student feed (Editorial Elevated)
     │   ├── <Header>               // Sticky nav: logo, calendar link, archive link, college material drive link, theme toggle, search toggle, admin link
 
-    │   ├── Hero Section           // Oversized Playfair title, grain overlay, small-caps tagline, live stats counter
+    │   ├── Compact Intro Strip    // Small-caps tagline & inline live stats counter (sr-only h1; branding in Header)
     │   ├── <SearchBar>            // Debounced text input (Ctrl+K shortcut)
     │   ├── <FilterBar>            // Type + Subject pill buttons
     │   ├── <DeadlineBanner>       // Typographic countdown cards (DD:HH:MM) with live ticking & pulse

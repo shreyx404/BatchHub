@@ -161,7 +161,7 @@
 | FR-063 | Bottom-sheet dialog presentation and touch-friendly close button in `Modal` | P1 | ✅ Implemented |
 | FR-064 | Responsive typography scaling across hero headings, post detail headers, and stats counters | P1 | ✅ Implemented |
 | FR-065 | Editorial Elevated design system tokens: 5-level surface ladder (`#000000` to `#141414`), warm amber accents (`#D4A574`), section dividers with diamond markers, and film grain texture overlay | P0 | ✅ Implemented |
-| FR-066 | Live batch stats counter in hero header (`LIVE` indicator with green pulse dot, active deliverables count, and subjects count) | P1 | ✅ Implemented |
+| FR-066 | Compact Home intro strip with tagline and live batch stats counter (`N active · M due this week`) without repeating the header brand mark | P1 | ✅ Implemented |
 | FR-067 | Enriched footer navigation bar with quick routes (Home, Calendar, Archive), warm amber hover transitions, and batch signature | P1 | ✅ Implemented |
 
 ---
