@@ -15,6 +15,8 @@ import {
   applyPostCreatedToCaches,
   applyPostUpdatedToCaches,
   applyPostDeletedToCaches,
+  applyPostsBulkUpdatedToCaches,
+  applyPostsBulkDeletedToCaches,
   applySubjectCreatedToCaches,
   applySubjectUpdatedToCaches,
   applySubjectDeletedToCaches,
@@ -88,8 +90,9 @@ function processPostsList(posts, { type, subjectId, search, status = 'published'
     }
 
     const isExpired = post.due_date && new Date(post.due_date) < archiveCutoff;
+    const isScheduledFuture = post.publish_at && new Date(post.publish_at) > now;
     if (status === 'published') {
-      if (post.status !== 'published' || isExpired) continue;
+      if (post.status !== 'published' || isExpired || isScheduledFuture) continue;
     } else if (status === 'archived') {
       if (post.status === 'archived') {
         filtered.push(post);
@@ -219,8 +222,10 @@ export async function fetchPosts({ type, subjectId, search, status = 'published'
 
     for (const post of data || []) {
       const isExpired = post.due_date && new Date(post.due_date) < archiveCutoff;
+      const isScheduledFuture = post.publish_at && new Date(post.publish_at) > now;
 
       if (status === 'published') {
+        if (isScheduledFuture) continue;
         if (isExpired) {
           foundExpiredPublished = true;
           continue;
@@ -657,6 +662,53 @@ export async function deletePost(id) {
   notifyCache('posts');
 }
 
+/**
+ * Bulk update multiple posts (e.g. archive/publish selected).
+ */
+export async function bulkUpdatePosts(ids, updates) {
+  if (!Array.isArray(ids) || ids.length === 0) return [];
+
+  if (!isSupabaseConfigured()) {
+    const idSet = new Set(ids);
+    const updated = [];
+    for (let i = 0; i < DEMO_POSTS.length; i++) {
+      if (idSet.has(DEMO_POSTS[i].id)) {
+        DEMO_POSTS[i] = { ...DEMO_POSTS[i], ...updates, updated_at: new Date().toISOString() };
+        updated.push(DEMO_POSTS[i]);
+      }
+    }
+    notifyCache('posts');
+    return updated;
+  }
+
+  const result = await adminRequest('bulkUpdatePosts', { ids, updates });
+  applyPostsBulkUpdatedToCaches(ids, updates);
+  notifyCache('posts');
+  return result || [];
+}
+
+/**
+ * Bulk delete multiple posts.
+ */
+export async function bulkDeletePosts(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) return;
+
+  if (!isSupabaseConfigured()) {
+    const idSet = new Set(ids);
+    for (let i = DEMO_POSTS.length - 1; i >= 0; i--) {
+      if (idSet.has(DEMO_POSTS[i].id)) {
+        DEMO_POSTS.splice(i, 1);
+      }
+    }
+    notifyCache('posts');
+    return;
+  }
+
+  await adminRequest('bulkDeletePosts', { ids });
+  applyPostsBulkDeletedToCaches(ids);
+  notifyCache('posts');
+}
+
 /* ============================================================
    Subjects API
    ============================================================ */
@@ -993,13 +1045,15 @@ export async function deleteNote(id) {
    ============================================================ */
 
 function filterDemoPosts({ type, subjectId, search, status, archiveCutoff }) {
-  const cutoff = archiveCutoff || new Date(Date.now() - AUTO_ARCHIVE_CUTOFF_MS);
+  const now = new Date();
+  const cutoff = archiveCutoff || new Date(now.getTime() - AUTO_ARCHIVE_CUTOFF_MS);
 
   let filtered = [];
   for (const p of DEMO_POSTS) {
     const isExpired = p.due_date && new Date(p.due_date) < cutoff;
+    const isScheduledFuture = p.publish_at && new Date(p.publish_at) > now;
     if (status === 'published') {
-      if (p.status === 'published' && !isExpired) {
+      if (p.status === 'published' && !isExpired && !isScheduledFuture) {
         filtered.push(p);
       }
     } else if (status === 'archived') {
@@ -1025,7 +1079,6 @@ function filterDemoPosts({ type, subjectId, search, status, archiveCutoff }) {
         (p.content && p.content.toLowerCase().includes(q))
     );
   }
-  const now = new Date();
   filtered = filtered.map((post) => {
     if (post.is_pinned) {
       if (post.pinned_until) {

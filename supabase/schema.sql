@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS posts (
   is_pinned   BOOLEAN DEFAULT false,
   pinned_until TIMESTAMPTZ,
   status      TEXT DEFAULT 'published' CHECK (status IN ('published', 'draft', 'archived')),
+  publish_at  TIMESTAMPTZ,
   due_date    TIMESTAMPTZ,
   tags        TEXT[] DEFAULT '{}',
   links       JSONB DEFAULT '[]',
@@ -58,6 +59,7 @@ CREATE INDEX IF NOT EXISTS idx_posts_type ON posts(type);
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status);
 CREATE INDEX IF NOT EXISTS idx_posts_subject ON posts(subject_id);
 CREATE INDEX IF NOT EXISTS idx_posts_due_date ON posts(due_date);
+CREATE INDEX IF NOT EXISTS idx_posts_publish_at ON posts(publish_at) WHERE publish_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_posts_status_due_date ON posts(status, due_date);
 CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_is_pinned ON posts(is_pinned) WHERE is_pinned = true;
@@ -180,4 +182,13 @@ ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Public read notes" ON notes FOR SELECT USING (true);
 CREATE POLICY "Service role full access notes" ON notes
   FOR ALL USING (auth.role() = 'service_role');
+
+-- ============================================================
+-- REALTIME PUBLICATION (Optional — enables live feed updates)
+-- Uncomment and run in Supabase SQL Editor if not already enabled
+-- ============================================================
+-- ALTER PUBLICATION supabase_realtime ADD TABLE posts;
+-- ALTER PUBLICATION supabase_realtime ADD TABLE subjects;
+-- ALTER PUBLICATION supabase_realtime ADD TABLE notes;
+-- ALTER PUBLICATION supabase_realtime ADD TABLE app_settings;
 

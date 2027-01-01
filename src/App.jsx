@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import { LoadingSpinner } from './components/ui/LoadingState';
+import { useRealtimeSync } from './hooks/useRealtimeSync';
 
 const PostPage = lazy(() => import('./pages/PostPage'));
 const CalendarPage = lazy(() => import('./pages/CalendarPage'));
@@ -11,6 +12,8 @@ const NotesPage = lazy(() => import('./pages/NotesPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 export default function App() {
+  useRealtimeSync();
+
   return (
     <Suspense
       fallback={

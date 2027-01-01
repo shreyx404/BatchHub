@@ -1,13 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Edit2, Trash2, Archive, ArchiveRestore, Eye, ArrowUpDown, Calendar, Clock, Pin } from 'lucide-react';
+import { Edit2, Trash2, Archive, ArchiveRestore, Eye, ArrowUpDown, Calendar, Clock, Pin, CheckSquare, Square, X, Download, FileText } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import Badge from '../ui/Badge';
 import { LoadingSpinner } from '../ui/LoadingState';
 import EmptyState from '../ui/EmptyState';
 import Modal from '../ui/Modal';
-import { fetchAllPosts, peekAllPosts, updatePost, deletePost } from '../../lib/api';
+import { fetchAllPosts, peekAllPosts, updatePost, deletePost, bulkUpdatePosts, bulkDeletePosts } from '../../lib/api';
+import { exportPostsToCSV, exportPostsToPDF } from '../../lib/exportPosts';
 import { setCachedPost } from '../../lib/cache';
 import { POST_STATUSES } from '../../lib/constants';
 
@@ -25,6 +26,9 @@ export default function PostTable() {
   const [statusFilter, setStatusFilter] = useState(statusParam || 'published');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [archiveTarget, setArchiveTarget] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [bulkActionModal, setBulkActionModal] = useState(null); // 'archive' | 'delete' | null
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [sortBy, setSortBy] = useState('due_date');
   const [sortDirection, setSortDirection] = useState('asc');
 
@@ -161,6 +165,116 @@ export default function PostTable() {
     setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
   };
 
+  // Clear selection when status filter changes
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [statusFilter]);
+
+  const visibleIds = useMemo(() => sortedPosts.map((p) => p.id), [sortedPosts]);
+  const allVisibleSelected =
+    visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
+  const selectedCount = useMemo(
+    () => visibleIds.filter((id) => selectedIds.has(id)).length,
+    [visibleIds, selectedIds]
+  );
+
+  const toggleSelectPost = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (allVisibleSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(visibleIds));
+    }
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const handleBulkStatusUpdate = async (newStatus, label) => {
+    const ids = visibleIds.filter((id) => selectedIds.has(id));
+    if (ids.length === 0) return;
+
+    const idSet = new Set(ids);
+    const previousPosts = posts;
+    setBulkBusy(true);
+    setBulkActionModal(null);
+    setSelectedIds(new Set());
+    setPosts((prev) =>
+      prev.map((p) => (idSet.has(p.id) ? { ...p, status: newStatus } : p))
+    );
+
+    try {
+      await bulkUpdatePosts(ids, { status: newStatus });
+      toast.success(`${ids.length} post${ids.length === 1 ? '' : 's'} ${label}`);
+    } catch (err) {
+      console.error('Bulk status update error:', err);
+      setPosts(previousPosts);
+      toast.error(err.message || `Failed to update selected posts`);
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    const ids = visibleIds.filter((id) => selectedIds.has(id));
+    if (ids.length === 0) return;
+
+    const idSet = new Set(ids);
+    const previousPosts = posts;
+    setBulkBusy(true);
+    setBulkActionModal(null);
+    setSelectedIds(new Set());
+    setPosts((prev) => prev.filter((p) => !idSet.has(p.id)));
+
+    try {
+      await bulkDeletePosts(ids);
+      toast.success(`${ids.length} post${ids.length === 1 ? '' : 's'} deleted`);
+    } catch (err) {
+      console.error('Bulk delete error:', err);
+      setPosts(previousPosts);
+      toast.error(err.message || 'Failed to delete selected posts');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const getPostsToExport = () => {
+    if (selectedCount > 0) {
+      return sortedPosts.filter((p) => selectedIds.has(p.id));
+    }
+    return sortedPosts;
+  };
+
+  const handleExportCSV = () => {
+    const targetPosts = getPostsToExport();
+    try {
+      exportPostsToCSV(targetPosts);
+      toast.success(`Exported ${targetPosts.length} post${targetPosts.length === 1 ? '' : 's'} to CSV`);
+    } catch (err) {
+      toast.error(err.message || 'Failed to export CSV');
+    }
+  };
+
+  const handleExportPDF = () => {
+    const targetPosts = getPostsToExport();
+    const filterLabel = statusFilter === 'all' ? 'All Posts' : `${POST_STATUSES[statusFilter]?.label || statusFilter} Posts`;
+    try {
+      exportPostsToPDF(targetPosts, {
+        title: `BatchHub — ${filterLabel}`,
+        subtitle: selectedCount > 0 ? `Selected ${selectedCount} item(s)` : `Filtered view (${targetPosts.length} item${targetPosts.length === 1 ? '' : 's'})`,
+      });
+    } catch (err) {
+      toast.error(err.message || 'Failed to export PDF');
+    }
+  };
+
   if (loading) return <LoadingSpinner />;
 
   return (
@@ -222,18 +336,124 @@ export default function PostTable() {
             Posts without deadlines appear first
           </span>
         )}
+
+        <div className="flex items-center gap-1.5 sm:ml-auto w-full sm:w-auto pt-1 sm:pt-0">
+          <button
+            type="button"
+            disabled={sortedPosts.length === 0}
+            onClick={handleExportCSV}
+            title={selectedCount > 0 ? `Export ${selectedCount} selected to CSV` : 'Export filtered posts to CSV'}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium min-h-[34px] bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)] disabled:opacity-40 transition-all"
+          >
+            <Download size={12} />
+            CSV
+          </button>
+          <button
+            type="button"
+            disabled={sortedPosts.length === 0}
+            onClick={handleExportPDF}
+            title={selectedCount > 0 ? `Export ${selectedCount} selected to PDF` : 'Export filtered posts to PDF'}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium min-h-[34px] bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)] disabled:opacity-40 transition-all"
+          >
+            <FileText size={12} />
+            PDF
+          </button>
+        </div>
       </div>
+
+      {/* Bulk selection bar */}
+      {sortedPosts.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-border)]">
+          <button
+            type="button"
+            onClick={toggleSelectAll}
+            className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors min-h-[30px]"
+          >
+            {allVisibleSelected ? (
+              <CheckSquare size={15} className="text-[var(--color-amber)]" />
+            ) : (
+              <Square size={15} />
+            )}
+            <span>
+              {allVisibleSelected ? 'Deselect all' : `Select all (${sortedPosts.length})`}
+            </span>
+          </button>
+
+          {selectedCount > 0 && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs font-semibold text-[var(--color-amber)] mr-1">
+                {selectedCount} selected
+              </span>
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => handleBulkStatusUpdate('published', 'published')}
+                className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-border-light)] disabled:opacity-50 transition-colors min-h-[32px]"
+              >
+                <ArchiveRestore size={12} />
+                Publish
+              </button>
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => setBulkActionModal('archive')}
+                className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-border-light)] disabled:opacity-50 transition-colors min-h-[32px]"
+              >
+                <Archive size={12} />
+                Archive
+              </button>
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => setBulkActionModal('delete')}
+                className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 disabled:opacity-50 transition-colors min-h-[32px]"
+              >
+                <Trash2 size={12} />
+                Delete
+              </button>
+              <button
+                type="button"
+                onClick={clearSelection}
+                title="Clear selection"
+                aria-label="Clear selection"
+                className="p-1.5 text-[var(--color-text-dim)] hover:text-[var(--color-text)] min-h-[32px] min-w-[32px] flex items-center justify-center"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {sortedPosts.length === 0 ? (
         <EmptyState title="No posts" description="No posts match the selected filter." />
       ) : (
         <div className="space-y-2.5">
-          {sortedPosts.map((post) => (
+          {sortedPosts.map((post) => {
+            const isSelected = selectedIds.has(post.id);
+            return (
             <div
               key={post.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border-light)] transition-all group"
+              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3 border transition-all group ${
+                isSelected
+                  ? 'bg-[var(--color-surface-2)] border-[var(--color-amber)]'
+                  : 'bg-[var(--color-surface)] border-[var(--color-border)] hover:border-[var(--color-border-light)]'
+              }`}
             >
-              {/* Info */}
+              {/* Selection checkbox + Info */}
+              <div className="flex items-start gap-3 flex-1 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => toggleSelectPost(post.id)}
+                  aria-label={isSelected ? `Deselect ${post.title}` : `Select ${post.title}`}
+                  className="mt-0.5 shrink-0 text-[var(--color-text-dim)] hover:text-[var(--color-text)] transition-colors min-h-[24px] min-w-[24px] flex items-center justify-center"
+                >
+                  {isSelected ? (
+                    <CheckSquare size={16} className="text-[var(--color-amber)]" />
+                  ) : (
+                    <Square size={16} />
+                  )}
+                </button>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                   <Badge type={post.type} />
@@ -253,6 +473,12 @@ export default function PostTable() {
                       Pinned{post.pinned_until ? ` (until ${format(new Date(post.pinned_until), 'dd-MM · h:mm a')})` : ''}
                     </span>
                   )}
+                  {post.status === 'draft' && post.publish_at && new Date(post.publish_at).getTime() > Date.now() && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 bg-[var(--color-amber)]/10 text-[var(--color-amber)] border border-[var(--color-amber)]/30">
+                      <Clock size={10} />
+                      Scheduled: {format(new Date(post.publish_at), 'dd-MM-yyyy · h:mm a')}
+                    </span>
+                  )}
                 </div>
                 <p className="text-sm font-medium text-[var(--color-text)] break-words sm:truncate">
                   {post.title}
@@ -264,6 +490,7 @@ export default function PostTable() {
                     </span>
                   </div>
                 )}
+              </div>
               </div>
 
               {/* Actions - Always visible */}
@@ -302,7 +529,8 @@ export default function PostTable() {
                 />
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -352,6 +580,56 @@ export default function PostTable() {
             className="px-4 py-2 text-sm font-medium bg-red-500 hover:bg-red-600 text-white transition-colors"
           >
             Delete
+          </button>
+        </div>
+      </Modal>
+
+      {/* Bulk archive confirmation modal */}
+      <Modal
+        isOpen={bulkActionModal === 'archive'}
+        onClose={() => setBulkActionModal(null)}
+        title={`Archive ${selectedCount} Post${selectedCount === 1 ? '' : 's'}`}
+      >
+        <p className="text-sm text-[var(--color-text-muted)] mb-4">
+          Are you sure you want to archive <strong className="text-[var(--color-text)]">{selectedCount} selected post{selectedCount === 1 ? '' : 's'}</strong>? They will be hidden from the student feed and moved to the Archived section.
+        </p>
+        <div className="flex gap-3 justify-end">
+          <button
+            onClick={() => setBulkActionModal(null)}
+            className="px-4 py-2 text-sm font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => handleBulkStatusUpdate('archived', 'archived')}
+            className="btn-primary px-4 py-2 text-sm font-semibold transition-colors"
+          >
+            Archive Selected
+          </button>
+        </div>
+      </Modal>
+
+      {/* Bulk delete confirmation modal */}
+      <Modal
+        isOpen={bulkActionModal === 'delete'}
+        onClose={() => setBulkActionModal(null)}
+        title={`Delete ${selectedCount} Post${selectedCount === 1 ? '' : 's'}`}
+      >
+        <p className="text-sm text-[var(--color-text-muted)] mb-4">
+          Are you sure you want to permanently delete <strong className="text-[var(--color-text)]">{selectedCount} selected post{selectedCount === 1 ? '' : 's'}</strong>? This action cannot be undone.
+        </p>
+        <div className="flex gap-3 justify-end">
+          <button
+            onClick={() => setBulkActionModal(null)}
+            className="px-4 py-2 text-sm font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleBulkDelete}
+            className="px-4 py-2 text-sm font-medium bg-red-500 hover:bg-red-600 text-white transition-colors"
+          >
+            Delete Selected
           </button>
         </div>
       </Modal>

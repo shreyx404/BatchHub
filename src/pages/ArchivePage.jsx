@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Archive } from 'lucide-react';
+import { Archive, FolderOpen, LayoutList, ArrowLeft, ChevronRight } from 'lucide-react';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import SearchBar from '../components/ui/SearchBar';
@@ -21,48 +21,56 @@ export default function ArchivePage() {
   const initialSubject = searchParams.get('subject') || null;
   const initialQuery = searchParams.get('q') || '';
   const initialSort = searchParams.get('sort') || 'newest';
+  const initialView = searchParams.get('view') === 'subjects' ? 'subjects' : 'list';
 
   const [search, setSearch] = useState(initialQuery);
   const [debouncedSearch, setDebouncedSearch] = useState(initialQuery);
   const [selectedType, setSelectedType] = useState(initialType);
   const [selectedSubject, setSelectedSubject] = useState(initialSubject);
   const [sortBy, setSortBy] = useState(initialSort);
+  const [viewMode, setViewMode] = useState(initialView);
 
   const searchTimerRef = useRef(null);
 
   // Sync state to URL
-  const updateUrlParams = useCallback((type, subject, query, sort) => {
+  const updateUrlParams = useCallback((type, subject, query, sort, view) => {
     const params = new URLSearchParams();
     if (type) params.set('type', type);
     if (subject) params.set('subject', subject);
     if (query && query.trim()) params.set('q', query.trim());
     if (sort && sort !== 'newest') params.set('sort', sort);
+    if (view === 'subjects') params.set('view', 'subjects');
     setSearchParams(params, { replace: true });
   }, [setSearchParams]);
 
   const handleTypeChange = useCallback((newType) => {
     setSelectedType(newType);
-    updateUrlParams(newType, selectedSubject, debouncedSearch, sortBy);
-  }, [selectedSubject, debouncedSearch, sortBy, updateUrlParams]);
+    updateUrlParams(newType, selectedSubject, debouncedSearch, sortBy, viewMode);
+  }, [selectedSubject, debouncedSearch, sortBy, viewMode, updateUrlParams]);
 
   const handleSubjectChange = useCallback((newSubject) => {
     setSelectedSubject(newSubject);
-    updateUrlParams(selectedType, newSubject, debouncedSearch, sortBy);
-  }, [selectedType, debouncedSearch, sortBy, updateUrlParams]);
+    updateUrlParams(selectedType, newSubject, debouncedSearch, sortBy, viewMode);
+  }, [selectedType, debouncedSearch, sortBy, viewMode, updateUrlParams]);
 
   const handleSearch = useCallback((val) => {
     setSearch(val);
     clearTimeout(searchTimerRef.current);
     searchTimerRef.current = setTimeout(() => {
       setDebouncedSearch(val);
-      updateUrlParams(selectedType, selectedSubject, val, sortBy);
+      updateUrlParams(selectedType, selectedSubject, val, sortBy, viewMode);
     }, 150);
-  }, [selectedType, selectedSubject, sortBy, updateUrlParams]);
+  }, [selectedType, selectedSubject, sortBy, viewMode, updateUrlParams]);
 
   const handleSortChange = useCallback((newSort) => {
     setSortBy(newSort);
-    updateUrlParams(selectedType, selectedSubject, debouncedSearch, newSort);
-  }, [selectedType, selectedSubject, debouncedSearch, updateUrlParams]);
+    updateUrlParams(selectedType, selectedSubject, debouncedSearch, newSort, viewMode);
+  }, [selectedType, selectedSubject, debouncedSearch, viewMode, updateUrlParams]);
+
+  const handleViewModeChange = useCallback((nextView) => {
+    setViewMode(nextView);
+    updateUrlParams(selectedType, selectedSubject, debouncedSearch, sortBy, nextView);
+  }, [selectedType, selectedSubject, debouncedSearch, sortBy, updateUrlParams]);
 
   const filters = useMemo(
     () => ({ type: selectedType, subjectId: selectedSubject, search: debouncedSearch }),
@@ -71,6 +79,41 @@ export default function ArchivePage() {
 
   const { posts, totalCount, loading, error, refetch } = useArchivePosts(filters, sortBy);
   const { subjects } = useSubjects();
+
+  // Group archived posts by subject for subject-wise history view
+  const subjectGroups = useMemo(() => {
+    const groupsMap = new Map();
+    const generalPosts = [];
+
+    for (const post of posts) {
+      if (post.subjects && post.subject_id) {
+        if (!groupsMap.has(post.subject_id)) {
+          groupsMap.set(post.subject_id, {
+            subject: post.subjects,
+            posts: [],
+          });
+        }
+        groupsMap.get(post.subject_id).posts.push(post);
+      } else {
+        generalPosts.push(post);
+      }
+    }
+
+    const groups = Array.from(groupsMap.values()).sort((a, b) =>
+      (a.subject.name || '').localeCompare(b.subject.name || '')
+    );
+
+    if (generalPosts.length > 0) {
+      groups.push({
+        subject: { id: '__general__', name: 'General / Uncategorized', code: 'GEN', color: 'var(--color-text-dim)' },
+        posts: generalPosts,
+      });
+    }
+
+    return groups;
+  }, [posts]);
+
+  const showSubjectFolders = viewMode === 'subjects' && !selectedSubject && !debouncedSearch.trim();
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--color-bg)]">
@@ -99,9 +142,40 @@ export default function ArchivePage() {
         <div className="space-y-6 sm:space-y-8 md:space-y-10">
           {/* ── Search & Filters ── */}
           <div className="space-y-3 sm:space-y-4">
-            <div className="w-full sm:max-w-md">
-              <SearchBar value={search} onChange={handleSearch} placeholder="Search archived posts... (Ctrl + K)" />
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="w-full sm:max-w-md">
+                <SearchBar value={search} onChange={handleSearch} placeholder="Search archived posts... (Ctrl + K)" />
+              </div>
+
+              {/* View Mode Switcher: All vs By Subject */}
+              <div className="flex items-center border border-[var(--color-border)] bg-[var(--color-surface)] self-start sm:self-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleViewModeChange('list')}
+                  className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors min-h-[36px] ${
+                    viewMode === 'list'
+                      ? 'badge-inverse font-semibold'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  <LayoutList size={13} />
+                  Timeline
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleViewModeChange('subjects')}
+                  className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors min-h-[36px] ${
+                    viewMode === 'subjects'
+                      ? 'badge-inverse font-semibold'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  <FolderOpen size={13} />
+                  By Subject
+                </button>
+              </div>
             </div>
+
             <FilterBar
               selectedType={selectedType}
               onTypeChange={handleTypeChange}
@@ -110,6 +184,18 @@ export default function ArchivePage() {
               subjects={subjects}
             />
           </div>
+
+          {/* ── Breadcrumb when drilled into a subject in By Subject mode ── */}
+          {viewMode === 'subjects' && selectedSubject && (
+            <button
+              type="button"
+              onClick={() => handleSubjectChange(null)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-amber)] hover:underline"
+            >
+              <ArrowLeft size={13} />
+              Back to all subject archives
+            </button>
+          )}
 
           {/* ── Sort & Results ── */}
           <div>
@@ -121,7 +207,7 @@ export default function ArchivePage() {
             />
 
             <div className="section-divider mt-4 sm:mt-5 mb-5 sm:mb-6">
-              <span>Archived Results</span>
+              <span>{showSubjectFolders ? 'Subject Archives' : 'Archived Results'}</span>
             </div>
           </div>
 
@@ -136,6 +222,61 @@ export default function ArchivePage() {
               title="No archived posts"
               description="There are no archived events matching your filters. Try broadening your search."
             />
+          ) : showSubjectFolders ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {subjectGroups.map(({ subject, posts: groupPosts }) => {
+                const isGeneral = subject.id === '__general__';
+                return (
+                  <button
+                    key={subject.id}
+                    type="button"
+                    disabled={isGeneral}
+                    onClick={() => {
+                      if (!isGeneral) handleSubjectChange(subject.id);
+                    }}
+                    className={`text-left p-5 bg-[var(--color-surface)] border border-[var(--color-border)] transition-all group flex flex-col justify-between gap-4 ${
+                      isGeneral
+                        ? 'opacity-80 cursor-default'
+                        : 'hover:border-[var(--color-amber)] hover:bg-[var(--color-surface-2)]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 shrink-0 rotate-45"
+                          style={{ background: subject.color || 'var(--color-text-dim)' }}
+                        />
+                        {subject.code && (
+                          <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 border border-[var(--color-border)] text-[var(--color-text-dim)]">
+                            {subject.code}
+                          </span>
+                        )}
+                      </div>
+                      <FolderOpen
+                        size={18}
+                        className="text-[var(--color-text-dim)] group-hover:text-[var(--color-amber)] transition-colors shrink-0"
+                      />
+                    </div>
+
+                    <div>
+                      <h3 className="font-display text-lg font-medium text-[var(--color-text)] group-hover:text-[var(--color-amber)] transition-colors">
+                        {subject.name}
+                      </h3>
+                      <p className="text-xs text-[var(--color-text-dim)] mt-1">
+                        {groupPosts.length} archived item{groupPosts.length === 1 ? '' : 's'}
+                      </p>
+                    </div>
+
+                    {!isGeneral && (
+                      <div className="flex items-center justify-between pt-3 border-t border-[var(--color-border)]/60 text-xs text-[var(--color-text-muted)] group-hover:text-[var(--color-text)]">
+                        <span>View history</span>
+                        <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           ) : (
             <div className="opacity-90">
               <PostGrid posts={posts} loading={false} />

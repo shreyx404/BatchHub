@@ -103,6 +103,7 @@ export default function PostForm({ existingPost, onSaved }) {
     pin_duration: 'forever',
     pinned_until: '',
     status: 'published',
+    publish_at: '',
     due_date: '',
     links: [{ label: '', url: '' }],
   });
@@ -128,6 +129,7 @@ export default function PostForm({ existingPost, onSaved }) {
         pin_duration: initialPinDuration,
         pinned_until: initialPinnedUntil,
         status: existingPost.status || 'published',
+        publish_at: toLocalISOString(existingPost.publish_at),
         due_date: toLocalISOString(existingPost.due_date),
         links:
           existingPost.links?.length > 0
@@ -236,6 +238,20 @@ export default function PostForm({ existingPost, onSaved }) {
         }
       }
 
+      let parsedPublishAt = null;
+      let effectiveStatus = form.status;
+      if (form.publish_at) {
+        const pd = new Date(form.publish_at);
+        if (!isNaN(pd.getTime())) {
+          if (pd.getTime() > Date.now()) {
+            parsedPublishAt = pd.toISOString();
+            effectiveStatus = 'draft';
+          } else {
+            parsedPublishAt = null;
+          }
+        }
+      }
+
       let parsedPinnedUntil = null;
       if (form.is_pinned) {
         const expiry = getEffectivePinExpiry(
@@ -256,7 +272,8 @@ export default function PostForm({ existingPost, onSaved }) {
         subject_id: form.subject_id || null,
         is_pinned: form.is_pinned,
         pinned_until: parsedPinnedUntil,
-        status: form.status,
+        status: effectiveStatus,
+        publish_at: parsedPublishAt,
         due_date: parsedDueDate,
         ...(existingPost?.created_at && { created_at: existingPost.created_at }),
         tags: existingPost?.tags || [],
@@ -390,7 +407,14 @@ export default function PostForm({ existingPost, onSaved }) {
           <select
             id="post-status"
             value={form.status}
-            onChange={(e) => updateField('status', e.target.value)}
+            onChange={(e) => {
+              const nextStatus = e.target.value;
+              setForm((prev) => ({
+                ...prev,
+                status: nextStatus,
+                publish_at: nextStatus === 'draft' ? prev.publish_at : '',
+              }));
+            }}
             className="input-field"
           >
             <option value="published">Published</option>
@@ -398,6 +422,51 @@ export default function PostForm({ existingPost, onSaved }) {
             <option value="archived">Archived</option>
           </select>
         </Field>
+      </div>
+
+      {/* Schedule Publish Date */}
+      <div className="p-3.5 bg-[var(--color-surface)] border border-[var(--color-border)] space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <label htmlFor="post-publish-at" className="text-sm font-medium text-[var(--color-text)] flex items-center gap-1.5">
+              <Clock size={14} className="text-[var(--color-amber)]" />
+              Schedule Publish (Optional)
+            </label>
+            <p className="text-xs text-[var(--color-text-dim)] mt-0.5">
+              Keep as draft until the scheduled date &amp; time, then publish automatically.
+            </p>
+          </div>
+          {form.publish_at && (
+            <button
+              type="button"
+              onClick={() => updateField('publish_at', '')}
+              className="text-xs text-[var(--color-text-dim)] hover:text-[var(--color-text)] underline self-start sm:self-center"
+            >
+              Clear schedule
+            </button>
+          )}
+        </div>
+        <input
+          id="post-publish-at"
+          type="datetime-local"
+          value={form.publish_at}
+          onChange={(e) => {
+            const val = e.target.value;
+            setForm((prev) => ({
+              ...prev,
+              publish_at: val,
+              status: val && new Date(val).getTime() > Date.now() ? 'draft' : prev.status,
+            }));
+          }}
+          className="input-field"
+        />
+        {form.publish_at && !isNaN(new Date(form.publish_at).getTime()) && (
+          <p className="text-xs text-[var(--color-amber)]">
+            {new Date(form.publish_at).getTime() > Date.now()
+              ? `Saved as Draft — will auto-publish on ${format(new Date(form.publish_at), 'dd-MM-yyyy · h:mm a')}.`
+              : 'Selected time is in the past — post will publish immediately upon saving.'}
+          </p>
+        )}
       </div>
 
       {/* Pin Post & Duration Controls */}

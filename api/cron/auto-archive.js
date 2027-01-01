@@ -71,7 +71,28 @@ export default async function handler(req, res) {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 
   try {
-    // 24 hours ago
+    const nowIso = new Date().toISOString();
+
+    // 1. Publish any scheduled draft posts whose publish_at time has arrived
+    let publishedCount = 0;
+    let publishedPosts = [];
+    try {
+      const { data: dueToPublish, error: publishError } = await supabase
+        .from('posts')
+        .update({ status: 'published', publish_at: null })
+        .eq('status', 'draft')
+        .not('publish_at', 'is', null)
+        .lte('publish_at', nowIso)
+        .select('id, title');
+      if (!publishError && Array.isArray(dueToPublish)) {
+        publishedCount = dueToPublish.length;
+        publishedPosts = dueToPublish;
+      }
+    } catch (pubErr) {
+      console.error('[auto-archive cron] Scheduled publish error:', pubErr);
+    }
+
+    // 2. Archive published posts whose due_date passed more than 24 hours ago
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
     const { data, error } = await supabase
@@ -85,13 +106,15 @@ export default async function handler(req, res) {
     if (error) throw error;
 
     const count = data?.length || 0;
-    console.log(`[auto-archive cron] Archived ${count} expired post(s).`);
+    console.log(`[auto-archive cron] Published ${publishedCount} scheduled, archived ${count} expired post(s).`);
 
     return res.status(200).json({
       success: true,
+      published: publishedCount,
+      publishedPosts,
       archived: count,
       posts: data || [],
-      timestamp: new Date().toISOString(),
+      timestamp: nowIso,
     });
   } catch (error) {
     console.error('[auto-archive cron] Error:', error);

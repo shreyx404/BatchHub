@@ -149,6 +149,54 @@ export function applyPostDeletedToCaches(postId) {
   }
 }
 
+export function applyPostsBulkUpdatedToCaches(ids, updates) {
+  if (!Array.isArray(ids) || ids.length === 0) return;
+  const idSet = new Set(ids);
+
+  const adminEntry = store.get('posts:admin:all');
+  if (adminEntry && Array.isArray(adminEntry.data)) {
+    const next = adminEntry.data.map((p) =>
+      idSet.has(p.id) ? { ...p, ...updates, updated_at: new Date().toISOString() } : p
+    );
+    store.set('posts:admin:all', { data: next, timestamp: Date.now() });
+  }
+
+  for (const id of idSet) {
+    const entry = postById.get(id);
+    if (entry?.data) {
+      postById.set(id, {
+        data: { ...entry.data, ...updates, updated_at: new Date().toISOString() },
+        timestamp: Date.now(),
+      });
+    }
+  }
+
+  invalidateCachePrefix('posts:published:');
+  invalidateCachePrefix('posts:archived:');
+  invalidateCachePrefix('calendar:');
+  deleteCacheKey('deadlines:upcoming');
+}
+
+export function applyPostsBulkDeletedToCaches(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) return;
+  const idSet = new Set(ids);
+  for (const id of idSet) {
+    removeCachedPost(id);
+  }
+
+  for (const [key, entry] of store.entries()) {
+    if (
+      (key.startsWith('posts:') || key.startsWith('calendar:') || key === 'deadlines:upcoming') &&
+      Array.isArray(entry.data)
+    ) {
+      store.set(key, {
+        data: entry.data.filter((p) => !idSet.has(p.id)),
+        timestamp: entry.timestamp,
+      });
+    }
+  }
+}
+
 export function applySubjectCreatedToCaches(newSubject) {
   if (!newSubject) return;
   const entry = store.get('subjects:all');

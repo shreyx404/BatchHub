@@ -9,6 +9,8 @@ import {
   createPost,
   updatePost,
   deletePost,
+  bulkUpdatePosts,
+  bulkDeletePosts,
   autoArchiveExpiredPosts,
   fetchSubjects,
   createSubject,
@@ -20,6 +22,7 @@ import {
   updateSetting,
   fetchNotes,
 } from '../../src/lib/api.js';
+import { buildPostsCsv } from '../../src/lib/exportPosts.js';
 import { DEMO_POSTS, DEMO_SUBJECTS, DEMO_SETTINGS } from '../../src/lib/demoData.js';
 import { DEFAULT_COLLEGE_MATERIAL_URL } from '../../src/lib/constants.js';
 
@@ -478,6 +481,55 @@ describe('Dual-Mode API & Data Layer (Demo Fallback Mode)', () => {
       const results = await fetchNotes({ search: 'HTTP' });
       assert.ok(results.length > 0);
       assert.ok(results.some(n => n.title.includes('HTTP')));
+    });
+  });
+
+  describe('Bulk Operations, Scheduling & CSV Export', () => {
+    it('should bulk update and bulk delete posts in demo mode', async () => {
+      const p1 = await createPost({ title: 'Bulk Post 1', type: 'notice', status: 'published' });
+      const p2 = await createPost({ title: 'Bulk Post 2', type: 'notice', status: 'published' });
+
+      await bulkUpdatePosts([p1.id, p2.id], { status: 'archived' });
+      assert.equal((await fetchPost(p1.id)).status, 'archived');
+      assert.equal((await fetchPost(p2.id)).status, 'archived');
+
+      await bulkDeletePosts([p1.id, p2.id]);
+      await assert.rejects(() => fetchPost(p1.id), /Post not found/);
+      await assert.rejects(() => fetchPost(p2.id), /Post not found/);
+    });
+
+    it('should exclude future scheduled posts from the published student feed', async () => {
+      const futurePublishAt = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+      const scheduled = await createPost({
+        title: 'Scheduled Future Post',
+        type: 'notice',
+        status: 'published',
+        publish_at: futurePublishAt,
+      });
+
+      const published = await fetchPosts({ status: 'published' });
+      assert.ok(!published.some((p) => p.id === scheduled.id), 'Future scheduled post must not appear in student feed');
+
+      await deletePost(scheduled.id);
+    });
+
+    it('should build RFC-4180 CSV with UTF-8 BOM and formula-injection protection', () => {
+      const csv = buildPostsCsv([
+        {
+          title: '=SUM(A1:A2)',
+          type: 'assignment',
+          status: 'published',
+          content: 'Line 1\nLine "2"',
+          is_pinned: true,
+          links: [{ label: 'PDF', url: 'https://example.com/a.pdf' }],
+          subjects: { code: 'CS101', name: 'Algorithms' },
+        },
+      ]);
+
+      assert.ok(csv.startsWith('\uFEFFTitle,Type,Subject'));
+      assert.ok(csv.includes("'=SUM(A1:A2)"), 'Leading = must be neutralized');
+      assert.ok(csv.includes('"Line 1 Line ""2"""'), 'Embedded quotes must be escaped');
+      assert.ok(csv.includes('CS101 - Algorithms'));
     });
   });
 });

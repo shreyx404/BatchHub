@@ -189,7 +189,7 @@ function timingSafeCompare(a, b) {
 }
 
 // ── Payload validators (whitelist allowed fields) ──────────────
-const POST_FIELDS = ['title', 'content', 'type', 'subject_id', 'is_pinned', 'pinned_until', 'status', 'due_date', 'created_at', 'tags', 'links'];
+const POST_FIELDS = ['title', 'content', 'type', 'subject_id', 'is_pinned', 'pinned_until', 'status', 'publish_at', 'due_date', 'created_at', 'tags', 'links'];
 const SUBJECT_FIELDS = ['name', 'code', 'color'];
 const NOTE_FIELDS = ['title', 'subtitle', 'subject_id', 'url', 'tags', 'sort_order'];
 const ALLOWED_SETTING_KEYS = ['college_material_url'];
@@ -337,6 +337,8 @@ export default async function handler(req, res) {
     'createPost',
     'updatePost',
     'deletePost',
+    'bulkUpdatePosts',
+    'bulkDeletePosts',
     'createSubject',
     'updateSubject',
     'deleteSubject',
@@ -392,13 +394,28 @@ export default async function handler(req, res) {
           .order('created_at', { ascending: false });
 
         if (!result.error && Array.isArray(result.data)) {
-          const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+          const nowMs = Date.now();
+          const cutoffMs = nowMs - 24 * 60 * 60 * 1000;
           const expiredIds = [];
+          const publishDueIds = [];
           for (let i = 0; i < result.data.length; i++) {
             const post = result.data[i];
-            if (post.status === 'published' && post.due_date && new Date(post.due_date).getTime() < cutoffMs) {
+            if (post.status === 'draft' && post.publish_at && new Date(post.publish_at).getTime() <= nowMs) {
+              publishDueIds.push(post.id);
+              result.data[i] = { ...post, status: 'published', publish_at: null };
+            } else if (post.status === 'published' && post.due_date && new Date(post.due_date).getTime() < cutoffMs) {
               expiredIds.push(post.id);
               result.data[i] = { ...post, status: 'archived' };
+            }
+          }
+          if (publishDueIds.length > 0) {
+            try {
+              await supabase
+                .from('posts')
+                .update({ status: 'published', publish_at: null })
+                .in('id', publishDueIds);
+            } catch (err) {
+              console.error('[getAllPosts] Scheduled publish check error:', err);
             }
           }
           if (expiredIds.length > 0) {
@@ -436,6 +453,22 @@ export default async function handler(req, res) {
         if (!payload?.id) return res.status(400).json({ error: 'Missing post ID.' });
         result = await supabase.from('posts').delete().eq('id', payload.id);
         break;
+      case 'bulkUpdatePosts': {
+        const ids = Array.isArray(payload?.ids) ? payload.ids.filter(Boolean) : [];
+        if (ids.length === 0) return res.status(400).json({ error: 'No post IDs provided.' });
+        const updates = pick(payload.updates, POST_FIELDS);
+        if (Object.keys(updates).length === 0) {
+          return res.status(400).json({ error: 'No valid update fields provided.' });
+        }
+        result = await supabase.from('posts').update(updates).in('id', ids).select('*, subjects(*)');
+        break;
+      }
+      case 'bulkDeletePosts': {
+        const ids = Array.isArray(payload?.ids) ? payload.ids.filter(Boolean) : [];
+        if (ids.length === 0) return res.status(400).json({ error: 'No post IDs provided.' });
+        result = await supabase.from('posts').delete().in('id', ids);
+        break;
+      }
       case 'createSubject':
         result = await supabase.from('subjects').insert(pick(payload, SUBJECT_FIELDS)).select().single();
         break;
