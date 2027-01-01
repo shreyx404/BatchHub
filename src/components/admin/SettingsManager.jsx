@@ -134,33 +134,40 @@ export default function SettingsManager() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6 sm:space-y-8 animate-fade-in">
+    <div className="w-full space-y-5 sm:space-y-6 animate-fade-in">
       {/* Page Header */}
-      <div>
+      <div className="pb-3 sm:pb-4 border-b border-[var(--color-border)]">
         <h2 className="text-xl sm:text-2xl font-display font-medium text-[var(--color-text)] tracking-[-0.01em]">
           App Settings
         </h2>
-        <p className="text-[var(--text-xs)] sm:text-[var(--text-sm)] text-[var(--color-text-muted)] mt-1 font-light">
+        <p className="text-[length:var(--text-xs)] sm:text-[length:var(--text-sm)] text-[var(--color-text-muted)] mt-1 font-light">
           Manage system configurations, global batch resource links, and navigation items.
         </p>
       </div>
 
+      {/* Responsive 2-column grid on xl+ */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 sm:gap-6 items-stretch">
       {/* Active Semester Section */}
-      <div className="border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6 space-y-5">
+      <div className="border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6 flex flex-col gap-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 sm:w-10 sm:h-10 bg-[var(--color-amber-dim)] flex items-center justify-center shrink-0 border border-[var(--color-border)]">
               <Layers size={18} className="text-[var(--color-amber)]" />
             </div>
             <div>
-              <h3 className="text-[var(--text-sm)] sm:text-[var(--text-base)] font-medium text-[var(--color-text)] tracking-[0.005em]">
+              <h3 className="text-[length:var(--text-sm)] sm:text-[length:var(--text-base)] font-medium text-[var(--color-text)] tracking-[0.005em]">
                 Active Semester
               </h3>
-              <p className="text-[11px] sm:text-[var(--text-xs)] text-[var(--color-text-muted)] mt-0.5 font-light">
+              <p className="text-[11px] sm:text-[length:var(--text-xs)] text-[var(--color-text-muted)] mt-0.5 font-light">
                 Focus Home &amp; Calendar filter bars on the current semester while keeping past semesters intact in Archive &amp; Notes.
               </p>
             </div>
           </div>
+        </div>
+
+        {/* Informational callout */}
+        <div className="p-3 bg-[var(--color-surface-2)]/60 border-l-2 border-[var(--color-amber)] text-[length:var(--text-xs)] text-[var(--color-text-muted)] leading-relaxed">
+          Switching the active semester immediately updates subject filters on Home and Calendar. Posts, notes, and archive records from past semesters remain safely intact.
         </div>
 
         <form onSubmit={handleSaveSemester} className="flex flex-col sm:flex-row sm:items-end gap-3">
@@ -175,7 +182,7 @@ export default function SettingsManager() {
               id="active-semester-select"
               value={semesterInput}
               onChange={(e) => setSemesterInput(e.target.value)}
-              className="input-field h-10 bg-[var(--color-surface-2)] text-[var(--text-xs)] sm:text-[var(--text-sm)]"
+              className="input-field h-10 bg-[var(--color-surface-2)] text-[length:var(--text-xs)] sm:text-[length:var(--text-sm)]"
             >
               <option value="">All Semesters (no active filter)</option>
               {SEMESTER_OPTIONS.map((sem) => (
@@ -194,7 +201,7 @@ export default function SettingsManager() {
                 ? 'bg-emerald-600 text-white'
                 : isSemesterChanged
                 ? 'btn-primary active:scale-[0.98]'
-                : 'bg-[var(--color-surface-2)] text-[var(--color-text-dim)] border border-[var(--color-border)] cursor-not-allowed opacity-60'
+                : 'bg-[var(--color-surface-2)] text-[var(--color-text-dim)] border border-[var(--color-border-light)] cursor-not-allowed opacity-75'
             }`}
           >
             {savingSemester ? (
@@ -218,7 +225,7 @@ export default function SettingsManager() {
 
         {/* Impact Preview */}
         {!subjectsLoading && (
-          <div className="pt-4 border-t border-[var(--color-border)] space-y-3">
+          <div className="mt-auto pt-4 border-t border-[var(--color-border)] space-y-3 min-h-[108px]">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--color-text-dim)]">
                 {isSemesterChanged ? 'Preview of Selected Semester' : 'Current Student Visibility'}
@@ -293,17 +300,17 @@ export default function SettingsManager() {
       </div>
 
       {/* College Material Section */}
-      <div className="border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6 space-y-5">
+      <div className="border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6 flex flex-col gap-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 sm:w-10 sm:h-10 bg-[var(--color-amber-dim)] flex items-center justify-center shrink-0 border border-[var(--color-border)]">
               <FolderOpen size={18} className="text-[var(--color-amber)]" />
             </div>
             <div>
-              <h3 className="text-[var(--text-sm)] sm:text-[var(--text-base)] font-medium text-[var(--color-text)] tracking-[0.005em]">
+              <h3 className="text-[length:var(--text-sm)] sm:text-[length:var(--text-base)] font-medium text-[var(--color-text)] tracking-[0.005em]">
                 College Study Material & Resources Link
               </h3>
-              <p className="text-[11px] sm:text-[var(--text-xs)] text-[var(--color-text-muted)] mt-0.5 font-light">
+              <p className="text-[11px] sm:text-[length:var(--text-xs)] text-[var(--color-text-muted)] mt-0.5 font-light">
                 Visible to all students in the top header between <span className="font-medium text-[var(--color-text)]">Archive</span> and <span className="font-medium text-[var(--color-text)]">Theme</span> toggle.
               </p>
             </div>
@@ -316,7 +323,7 @@ export default function SettingsManager() {
         </div>
 
         {/* Informational callout */}
-        <div className="p-3 bg-[var(--color-surface-2)]/60 border-l-2 border-[var(--color-amber)] text-[var(--text-xs)] text-[var(--color-text-muted)] leading-relaxed">
+        <div className="p-3 bg-[var(--color-surface-2)]/60 border-l-2 border-[var(--color-amber)] text-[length:var(--text-xs)] text-[var(--color-text-muted)] leading-relaxed">
           Students can click this header button at any time to open the centralized Google Drive folder or batch repository containing semester notes, syllabus, and study material.
         </div>
 
@@ -336,7 +343,7 @@ export default function SettingsManager() {
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
                 placeholder="https://drive.google.com/drive/folders/..."
-                className={`w-full h-10 px-3 bg-[var(--color-surface-2)] border text-[var(--text-xs)] sm:text-[var(--text-sm)] text-[var(--color-text)] placeholder:text-[var(--color-text-dim)] focus:outline-none transition-colors font-mono ${
+                className={`w-full h-10 px-3 bg-[var(--color-surface-2)] border text-[length:var(--text-xs)] sm:text-[length:var(--text-sm)] text-[var(--color-text)] placeholder:text-[var(--color-text-dim)] focus:outline-none transition-colors font-mono ${
                   urlInput && !urlValid
                     ? 'border-red-500 focus:border-red-400'
                     : 'border-[var(--color-border)] focus:border-[var(--color-border-light)]'
@@ -359,7 +366,7 @@ export default function SettingsManager() {
                 href={urlValid ? urlInput.trim() : '#'}
                 target={urlValid ? '_blank' : undefined}
                 rel={urlValid ? 'noopener noreferrer' : undefined}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-[var(--text-xs)] border transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-[length:var(--text-xs)] border transition-colors ${
                   urlValid
                     ? 'border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-2)] active:scale-[0.98]'
                     : 'border-[var(--color-border)] text-[var(--color-text-dim)] cursor-not-allowed opacity-50'
@@ -378,7 +385,7 @@ export default function SettingsManager() {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-[var(--text-xs)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors active:scale-[0.98]"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-[length:var(--text-xs)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors active:scale-[0.98]"
                   title="Reset to original Google Drive link"
                 >
                   <RotateCcw size={13} />
@@ -391,12 +398,12 @@ export default function SettingsManager() {
               <button
                 type="submit"
                 disabled={saving || !urlValid || !isChanged}
-                className={`inline-flex items-center gap-2 px-4 py-2 text-[var(--text-xs)] sm:text-[var(--text-sm)] font-medium transition-all ${
+                className={`inline-flex items-center gap-2 px-4 py-2 min-h-[40px] text-[length:var(--text-xs)] sm:text-[length:var(--text-sm)] font-medium transition-all ${
                   savedSuccess
                     ? 'bg-emerald-600 text-white'
                     : isChanged && urlValid
                     ? 'btn-primary active:scale-[0.98]'
-                    : 'bg-[var(--color-surface-2)] text-[var(--color-text-dim)] border border-[var(--color-border)] cursor-not-allowed opacity-60'
+                    : 'bg-[var(--color-surface-2)] text-[var(--color-text-dim)] border border-[var(--color-border-light)] cursor-not-allowed opacity-75'
                 }`}
               >
                 {saving ? (
@@ -421,8 +428,8 @@ export default function SettingsManager() {
         </form>
 
         {/* Live Preview Card */}
-        <div className="pt-4 border-t border-[var(--color-border)]">
-          <span className="text-[10px] font-medium tracking-[0.08em] uppercase text-[var(--color-text-dim)] block mb-2">
+        <div className="mt-auto pt-4 border-t border-[var(--color-border)] min-h-[108px] flex flex-col">
+          <span className="text-[10px] font-medium tracking-[0.08em] uppercase text-[var(--color-text-dim)] block mb-3">
             Header Placement Preview
           </span>
           <div className="flex items-center gap-2 p-3 bg-[var(--color-bg)] border border-[var(--color-border)]">
@@ -446,6 +453,7 @@ export default function SettingsManager() {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

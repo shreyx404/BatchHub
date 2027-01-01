@@ -88,7 +88,7 @@
 | FR-032 | Edit existing posts with all fields pre-populated | P0 | ✅ Implemented |
 | FR-033 | Delete posts with confirmation | P0 | ✅ Implemented |
 | FR-034 | Change post status between published, draft, and archived | P0 | ✅ Implemented |
-| FR-035 | Live Markdown preview toggle in the content editor | P1 | ✅ Implemented |
+| FR-035 | Markdown `Edit | Split | Preview` mode toggle in the full-width 2-column `xl+` content editor (`Split` on `md+`) | P1 | ✅ Implemented |
 | FR-036 | Labeled resource links / document attachments (Drive, Classroom, PDF, GitHub) without storage bottlenecks | P1 | ✅ Implemented |
 | FR-037 | Multiple link entries per post with label + URL pairs and drag-and-drop / Move Up / Move Down sequence reordering | P1 | ✅ Implemented |
 | FR-038 | Streamlined post creation omitting tags requirement (preserving legacy tags on edit) | P2 | ✅ Implemented |

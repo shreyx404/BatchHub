@@ -92,7 +92,7 @@ export default function PostForm({ existingPost, onSaved }) {
   const { subjects } = useSubjects();
   const { activeSemester } = useActiveSemester();
   const [saving, setSaving] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
+  const [showPreview, setShowPreview] = useState('edit'); // 'edit' | 'split' | 'preview'
 
   // Drag & drop state for link reordering
   const [dragIndex, setDragIndex] = useState(null);
@@ -302,376 +302,481 @@ export default function PostForm({ existingPost, onSaved }) {
     }
   };
 
+  const activeSubjectWarning = (() => {
+    if (!activeSemester || !form.subject_id) return null;
+    const chosen = subjects.find((s) => s.id === form.subject_id);
+    const chosenSem = normalizeSemester(chosen?.semester);
+    if (!chosen || chosenSem === null || chosenSem === activeSemester) return null;
+    return (
+      <p className="flex items-start gap-1.5 text-xs text-[var(--color-amber)] mt-1.5 leading-snug">
+        <AlertTriangle size={13} className="shrink-0 mt-0.5" />
+        <span>
+          {chosen.name} is tagged Semester {chosenSem}, while the active semester is Semester {activeSemester} (hidden from Home subject filters).
+        </span>
+      </p>
+    );
+  })();
+
+  const markdownPreviewBox = (
+    <div className="min-h-[260px] xl:min-h-[380px] p-4 bg-[var(--color-surface-2)] border border-[var(--color-border)] prose max-w-none overflow-y-auto">
+      <ReactMarkdown
+        disallowedElements={['script', 'iframe', 'object', 'embed']}
+        unwrapDisallowed
+        urlTransform={(url) => {
+          if (!url) return '';
+          if (/^(https?:\/\/|mailto:)/i.test(url)) return url;
+          if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/i.test(url)) return `https://${url}`;
+          return '';
+        }}
+      >
+        {form.content || '*No content yet*'}
+      </ReactMarkdown>
+    </div>
+  );
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
-      <h2 className="text-xl font-bold text-[var(--color-text)]">
-        {existingPost ? 'Edit Post' : 'Create New Post'}
-      </h2>
-
-      {/* Title */}
-      <Field label="Title" required>
-        <input
-          id="post-title"
-          type="text"
-          value={form.title}
-          onChange={(e) => updateField('title', e.target.value)}
-          placeholder="Enter post title..."
-          className="input-field"
-        />
-      </Field>
-
-      {/* Type + Subject row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Type" required>
-          <select
-            id="post-type"
-            value={form.type}
-            onChange={(e) => updateField('type', e.target.value)}
-            className="input-field"
-          >
-            {CONTENT_TYPE_LIST.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        <Field label="Subject">
-          <select
-            id="post-subject"
-            value={form.subject_id}
-            onChange={(e) => updateField('subject_id', e.target.value)}
-            className="input-field"
-          >
-            <option value="">None</option>
-            <SubjectSelectOptions subjects={subjects} activeSemester={activeSemester} />
-          </select>
-          {(() => {
-            if (!activeSemester || !form.subject_id) return null;
-            const chosen = subjects.find((s) => s.id === form.subject_id);
-            const chosenSem = normalizeSemester(chosen?.semester);
-            if (!chosen || chosenSem === null || chosenSem === activeSemester) return null;
-            return (
-              <p className="flex items-start gap-1.5 text-xs text-[var(--color-amber)] mt-1.5 leading-snug">
-                <AlertTriangle size={13} className="shrink-0 mt-0.5" />
-                <span>
-                  {chosen.name} is tagged Semester {chosenSem}, while the active semester is Semester {activeSemester} (hidden from Home subject filters).
-                </span>
-              </p>
-            );
-          })()}
-        </Field>
-      </div>
-
-      {/* Content */}
-      <Field
-        label="Content"
-        extra={
-          <button
-            type="button"
-            onClick={() => setShowPreview(!showPreview)}
-            className="text-xs text-[var(--color-accent-hover)] hover:underline flex items-center gap-1"
-          >
-            {showPreview ? <EyeOff size={12} /> : <Eye size={12} />}
-            {showPreview ? 'Edit' : 'Preview'}
-          </button>
-        }
-      >
-        {showPreview ? (
-          <div className="min-h-[200px] p-4 bg-[var(--color-surface-2)] border border-[var(--color-border)] prose">
-            <ReactMarkdown
-              disallowedElements={['script', 'iframe', 'object', 'embed']}
-              unwrapDisallowed
-              urlTransform={(url) => {
-                if (!url) return '';
-                if (/^(https?:\/\/|mailto:)/i.test(url)) return url;
-                if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/i.test(url)) return `https://${url}`;
-                return '';
-              }}
-            >
-              {form.content || '*No content yet*'}
-            </ReactMarkdown>
-          </div>
-        ) : (
-          <textarea
-            id="post-content"
-            value={form.content}
-            onChange={(e) => updateField('content', e.target.value)}
-            placeholder="Write post content in Markdown..."
-            rows={10}
-            className="input-field resize-y font-mono text-sm"
-          />
-        )}
-      </Field>
-
-      {/* Due date & Status row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Due Date & Time" hint="Optional deadline for submissions/tasks">
-          <input
-            id="post-due-date"
-            type="datetime-local"
-            value={form.due_date}
-            onChange={(e) => updateField('due_date', e.target.value)}
-            className="input-field"
-          />
-        </Field>
-
-        <Field label="Status">
-          <select
-            id="post-status"
-            value={form.status}
-            onChange={(e) => {
-              const nextStatus = e.target.value;
-              setForm((prev) => ({
-                ...prev,
-                status: nextStatus,
-                publish_at: nextStatus === 'draft' ? prev.publish_at : '',
-              }));
-            }}
-            className="input-field"
-          >
-            <option value="published">Published</option>
-            <option value="draft">Draft</option>
-            <option value="archived">Archived</option>
-          </select>
-        </Field>
-      </div>
-
-      {/* Schedule Publish Date */}
-      <div className="p-3.5 bg-[var(--color-surface)] border border-[var(--color-border)] space-y-2.5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <label htmlFor="post-publish-at" className="text-sm font-medium text-[var(--color-text)] flex items-center gap-1.5">
-              <Clock size={14} className="text-[var(--color-amber)]" />
-              Schedule Publish (Optional)
-            </label>
-            <p className="text-xs text-[var(--color-text-dim)] mt-0.5">
-              Keep as draft until the scheduled date &amp; time, then publish automatically.
-            </p>
-          </div>
-          {form.publish_at && (
-            <button
-              type="button"
-              onClick={() => updateField('publish_at', '')}
-              className="text-xs text-[var(--color-text-dim)] hover:text-[var(--color-text)] underline self-start sm:self-center"
-            >
-              Clear schedule
-            </button>
-          )}
-        </div>
-        <input
-          id="post-publish-at"
-          type="datetime-local"
-          value={form.publish_at}
-          onChange={(e) => {
-            const val = e.target.value;
-            setForm((prev) => ({
-              ...prev,
-              publish_at: val,
-              status: val && new Date(val).getTime() > Date.now() ? 'draft' : prev.status,
-            }));
-          }}
-          className="input-field"
-        />
-        {form.publish_at && !isNaN(new Date(form.publish_at).getTime()) && (
-          <p className="text-xs text-[var(--color-amber)]">
-            {new Date(form.publish_at).getTime() > Date.now()
-              ? `Saved as Draft — will auto-publish on ${format(new Date(form.publish_at), 'dd-MM-yyyy · h:mm a')}.`
-              : 'Selected time is in the past — post will publish immediately upon saving.'}
+    <form onSubmit={handleSubmit} className="w-full space-y-5 sm:space-y-6 animate-fade-in">
+      <div className="flex flex-wrap items-end justify-between gap-2 pb-3 sm:pb-4 border-b border-[var(--color-border)]">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-display font-medium text-[var(--color-text)] tracking-[-0.01em]">
+            {existingPost ? 'Edit Post' : 'Create New Post'}
+          </h2>
+          <p className="text-[length:var(--text-xs)] text-[var(--color-text-muted)] mt-1 font-light">
+            {existingPost
+              ? 'Update post content, resource links, scheduling, or pin settings.'
+              : 'Draft an assignment, notice, lab update, or resource for the batch.'}
           </p>
-        )}
-      </div>
-
-      {/* Pin Post & Duration Controls */}
-      <div className="p-3.5 bg-[var(--color-surface)] border border-[var(--color-border)] space-y-3">
-        <div className="flex items-center justify-between">
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              id="post-is-pinned"
-              checked={form.is_pinned}
-              onChange={(e) => updateField('is_pinned', e.target.checked)}
-              className="w-4 h-4 accent-[var(--color-accent)]"
-            />
-            <span className="text-sm font-medium text-[var(--color-text)] flex items-center gap-1.5">
-              <Pin size={14} className={form.is_pinned ? 'text-[var(--color-accent)] fill-current' : 'text-[var(--color-text-muted)]'} />
-              Pinned (Keep at top)
-            </span>
-          </label>
-          {form.is_pinned && (
-            <span className="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 bg-[var(--color-surface-2)] text-[var(--color-accent)] border border-[var(--color-accent)]/30">
-              Pin Active
-            </span>
-          )}
         </div>
-
-        {form.is_pinned && (
-          <div className="pt-2.5 border-t border-[var(--color-border)] space-y-3">
-            <div>
-              <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1.5">
-                Pin Duration / Expiration
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {[
-                  { value: 'forever', label: 'Indefinite' },
-                  { value: 'until_due', label: 'Until Due Date', disabled: !form.due_date },
-                  { value: '1d', label: '24 Hours' },
-                  { value: '3d', label: '3 Days' },
-                  { value: '7d', label: '1 Week' },
-                  { value: '14d', label: '2 Weeks' },
-                  { value: 'custom', label: 'Custom Date' },
-                ].map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    disabled={opt.disabled}
-                    onClick={() => updateField('pin_duration', opt.value)}
-                    className={`min-h-[40px] sm:min-h-[36px] px-3 py-2 text-xs font-medium transition-all border text-left flex items-center justify-between active:scale-[0.98] ${
-                      opt.value === 'custom' ? 'col-span-2 sm:col-span-1' : ''
-                    } ${
-                      form.pin_duration === opt.value
-                        ? 'badge-inverse font-semibold border border-[var(--color-text)]'
-                        : opt.disabled
-                        ? 'bg-[var(--color-surface-2)] text-[var(--color-text-dim)] border-[var(--color-border)] opacity-40 cursor-not-allowed'
-                        : 'bg-[var(--color-surface-2)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] border-[var(--color-border)]'
-                    }`}
-                  >
-                    <span>{opt.label}</span>
-                    {form.pin_duration === opt.value && <span className="text-[10px]">✓</span>}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Custom date picker */}
-            {form.pin_duration === 'custom' && (
-              <div>
-                <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
-                  Select Unpin Date & Time
-                </label>
-                <input
-                  id="post-pinned-until"
-                  type="datetime-local"
-                  value={form.pinned_until}
-                  onChange={(e) => updateField('pinned_until', e.target.value)}
-                  className="input-field"
-                />
-              </div>
-            )}
-
-            {/* Live Expiration Feedback */}
-            <div className="flex items-center gap-1.5 text-xs text-[var(--color-accent-hover)] bg-[var(--color-surface-2)] p-2.5 border border-[var(--color-border)]">
-              <Clock size={13} className="shrink-0" />
-              <span>
-                {formatPinHelper(form.pin_duration, form.pinned_until, form.due_date)}
-              </span>
-            </div>
-          </div>
-        )}
+        <div className="hidden xl:flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.05em] text-[var(--color-text-dim)]">
+          <span className="px-2 py-1 border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]">
+            {CONTENT_TYPE_LIST.find((t) => t.value === form.type)?.label || form.type}
+          </span>
+          <span className="px-2 py-1 border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]">
+            {form.status}
+          </span>
+        </div>
       </div>
 
-      {/* Resource Links / Attachments (Rearrangable) */}
-      <Field
-        label="Resource Links / Attachments"
-        hint="Add Google Drive, Google Classroom, GitHub, or submission URLs. Reorder using arrow buttons or drag handle."
-      >
-        <div className="space-y-2.5">
-          {form.links.map((link, i) => (
-            <div
-              key={i}
-              draggable
-              onDragStart={(e) => handleDragStart(e, i)}
-              onDragOver={(e) => handleDragOver(e, i)}
-              onDrop={(e) => handleDrop(e, i)}
-              onDragEnd={handleDragEnd}
-              className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-[var(--color-surface)] p-2.5 sm:p-2 border transition-all ${
-                dragOverIndex === i
-                  ? 'border-[var(--color-accent)] bg-[var(--color-accent-glow)]'
-                  : dragIndex === i
-                  ? 'opacity-40 border-dashed border-[var(--color-border-light)]'
-                  : 'border-[var(--color-border)]'
-              }`}
-            >
-              {/* Reorder controls & Index badge */}
-              <div className="flex items-center gap-1 shrink-0 self-start sm:self-center">
-                <div
-                  title="Drag to reorder link"
-                  className="p-1 text-[var(--color-text-dim)] hover:text-[var(--color-text)] cursor-grab active:cursor-grabbing shrink-0 min-h-[34px] min-w-[30px] flex items-center justify-center touch-manipulation"
-                >
-                  <GripVertical size={16} />
-                </div>
-                <span className="text-[10px] font-mono text-[var(--color-text-dim)] w-5 text-center select-none">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
+      {/* Main 2-column workspace on xl+, single full-width column on mobile/tablet/small laptop */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px] gap-6 items-start">
+        {/* Left Primary Column: Title, Content, Resource Links */}
+        <div className="min-w-0 space-y-5 sm:space-y-6">
+          {/* Title */}
+          <Field label="Title" required>
+            <input
+              id="post-title"
+              type="text"
+              value={form.title}
+              onChange={(e) => updateField('title', e.target.value)}
+              placeholder="Enter post title..."
+              className="input-field min-h-[44px]"
+            />
+          </Field>
+
+          {/* Content */}
+          <Field
+            label="Content"
+            extra={
+              <div className="inline-flex items-center border border-[var(--color-border)] bg-[var(--color-surface)]">
                 <button
                   type="button"
-                  disabled={i === 0}
-                  onClick={() => moveLink(i, i - 1)}
-                  title="Move link up"
-                  aria-label="Move link up"
-                  className="p-1 border border-[var(--color-border)] hover:bg-[var(--color-surface-2)] disabled:opacity-30 disabled:pointer-events-none text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors min-h-[34px] min-w-[34px] sm:min-h-[28px] sm:min-w-[28px] flex items-center justify-center active:scale-95 touch-manipulation"
+                  onClick={() => setShowPreview('edit')}
+                  className={`px-2.5 py-1 text-[11px] font-medium flex items-center gap-1 transition-colors min-h-[28px] ${
+                    showPreview === 'edit'
+                      ? 'badge-inverse font-semibold'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
                 >
-                  <ChevronUp size={14} />
+                  <EyeOff size={11} />
+                  Edit
                 </button>
                 <button
                   type="button"
-                  disabled={i === form.links.length - 1}
-                  onClick={() => moveLink(i, i + 1)}
-                  title="Move link down"
-                  aria-label="Move link down"
-                  className="p-1 border border-[var(--color-border)] hover:bg-[var(--color-surface-2)] disabled:opacity-30 disabled:pointer-events-none text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors min-h-[34px] min-w-[34px] sm:min-h-[28px] sm:min-w-[28px] flex items-center justify-center active:scale-95 touch-manipulation"
+                  onClick={() => setShowPreview('split')}
+                  className={`hidden md:flex px-2.5 py-1 text-[11px] font-medium items-center gap-1 border-l border-[var(--color-border)] transition-colors min-h-[28px] ${
+                    showPreview === 'split'
+                      ? 'badge-inverse font-semibold'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
                 >
-                  <ChevronDown size={14} />
+                  Split
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPreview('preview')}
+                  className={`px-2.5 py-1 text-[11px] font-medium flex items-center gap-1 border-l border-[var(--color-border)] transition-colors min-h-[28px] ${
+                    showPreview === 'preview'
+                      ? 'badge-inverse font-semibold'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  <Eye size={11} />
+                  Preview
                 </button>
               </div>
-
-              {/* Link Inputs */}
-              <div className="flex-1 flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={link.label}
-                  onChange={(e) => updateLink(i, 'label', e.target.value)}
-                  placeholder="Label (e.g. Assignment PDF / G-Drive)"
-                  className="input-field flex-1 text-xs sm:text-sm min-h-[40px] sm:min-h-[38px]"
+            }
+          >
+            {showPreview === 'preview' ? (
+              markdownPreviewBox
+            ) : showPreview === 'split' ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                <textarea
+                  id="post-content"
+                  value={form.content}
+                  onChange={(e) => updateField('content', e.target.value)}
+                  placeholder="Write post content in Markdown..."
+                  rows={14}
+                  className="input-field resize-y font-mono text-sm min-h-[260px] xl:min-h-[380px]"
                 />
-                <div className="flex gap-2 flex-1 sm:flex-[2]">
-                  <input
-                    type="url"
-                    value={link.url}
-                    onChange={(e) => updateLink(i, 'url', e.target.value)}
-                    placeholder="https://..."
-                    className="input-field flex-1 text-xs sm:text-sm min-h-[40px] sm:min-h-[38px]"
-                  />
-                  {form.links.length > 1 && (
+                {markdownPreviewBox}
+              </div>
+            ) : (
+              <textarea
+                id="post-content"
+                value={form.content}
+                onChange={(e) => updateField('content', e.target.value)}
+                placeholder="Write post content in Markdown..."
+                rows={12}
+                className="input-field resize-y font-mono text-sm min-h-[240px] xl:min-h-[380px]"
+              />
+            )}
+          </Field>
+
+          {/* Resource Links / Attachments (Rearrangable) */}
+          <Field
+            label="Resource Links / Attachments"
+            hint="Add Google Drive, Google Classroom, GitHub, or submission URLs. Reorder using arrow buttons or drag handle."
+          >
+            <div className="space-y-2.5">
+              {form.links.map((link, i) => (
+                <div
+                  key={i}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, i)}
+                  onDragOver={(e) => handleDragOver(e, i)}
+                  onDrop={(e) => handleDrop(e, i)}
+                  onDragEnd={handleDragEnd}
+                  className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-[var(--color-surface)] p-2.5 sm:p-2 border transition-all ${
+                    dragOverIndex === i
+                      ? 'border-[var(--color-accent)] bg-[var(--color-accent-glow)]'
+                      : dragIndex === i
+                      ? 'opacity-40 border-dashed border-[var(--color-border-light)]'
+                      : 'border-[var(--color-border)]'
+                  }`}
+                >
+                  {/* Reorder controls & Index badge */}
+                  <div className="flex items-center gap-1 shrink-0 self-start sm:self-center">
+                    <div
+                      title="Drag to reorder link"
+                      className="p-1 text-[var(--color-text-dim)] hover:text-[var(--color-text)] cursor-grab active:cursor-grabbing shrink-0 min-h-[34px] min-w-[30px] flex items-center justify-center touch-manipulation"
+                    >
+                      <GripVertical size={16} />
+                    </div>
+                    <span className="text-[10px] font-mono text-[var(--color-text-dim)] w-5 text-center select-none">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
                     <button
                       type="button"
-                      onClick={() => removeLink(i)}
-                      aria-label="Remove link"
-                      title="Remove link"
-                      className="p-2 min-h-[40px] min-w-[40px] sm:min-h-[38px] sm:min-w-[38px] flex items-center justify-center border border-[var(--color-border)] hover:bg-red-500/10 text-[var(--color-text-dim)] hover:text-red-400 active:bg-red-500/20 transition-colors shrink-0 touch-manipulation"
+                      disabled={i === 0}
+                      onClick={() => moveLink(i, i - 1)}
+                      title="Move link up"
+                      aria-label="Move link up"
+                      className="p-1 border border-[var(--color-border)] hover:bg-[var(--color-surface-2)] disabled:opacity-30 disabled:pointer-events-none text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors min-h-[34px] min-w-[34px] sm:min-h-[28px] sm:min-w-[28px] flex items-center justify-center active:scale-95 touch-manipulation"
                     >
-                      <X size={16} />
+                      <ChevronUp size={14} />
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      disabled={i === form.links.length - 1}
+                      onClick={() => moveLink(i, i + 1)}
+                      title="Move link down"
+                      aria-label="Move link down"
+                      className="p-1 border border-[var(--color-border)] hover:bg-[var(--color-surface-2)] disabled:opacity-30 disabled:pointer-events-none text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors min-h-[34px] min-w-[34px] sm:min-h-[28px] sm:min-w-[28px] flex items-center justify-center active:scale-95 touch-manipulation"
+                    >
+                      <ChevronDown size={14} />
+                    </button>
+                  </div>
+
+                  {/* Link Inputs */}
+                  <div className="flex-1 flex flex-col sm:flex-row gap-2 min-w-0">
+                    <input
+                      type="text"
+                      value={link.label}
+                      onChange={(e) => updateLink(i, 'label', e.target.value)}
+                      placeholder="Label (e.g. Assignment PDF)"
+                      className="input-field flex-1 text-xs sm:text-sm min-h-[40px] sm:min-h-[38px] min-w-0"
+                    />
+                    <div className="flex gap-2 flex-1 sm:flex-[1.35] min-w-0">
+                      <input
+                        type="url"
+                        value={link.url}
+                        onChange={(e) => updateLink(i, 'url', e.target.value)}
+                        placeholder="https://..."
+                        className="input-field flex-1 text-xs sm:text-sm min-h-[40px] sm:min-h-[38px] min-w-0"
+                      />
+                      {form.links.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeLink(i)}
+                          aria-label="Remove link"
+                          title="Remove link"
+                          className="p-2 min-h-[40px] min-w-[40px] sm:min-h-[38px] sm:min-w-[38px] flex items-center justify-center border border-[var(--color-border)] hover:bg-red-500/10 text-[var(--color-text-dim)] hover:text-red-400 active:bg-red-500/20 transition-colors shrink-0 touch-manipulation"
+                        >
+                          <X size={16} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={addLink}
+                className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-accent-hover)] hover:underline pt-1 min-h-[38px] sm:min-h-[34px] touch-manipulation"
+              >
+                <Plus size={14} />
+                Add another link
+              </button>
+            </div>
+          </Field>
+        </div>
+
+        {/* Right Inspector Rail (sticky on xl+) */}
+        <div className="xl:sticky xl:top-0 space-y-4 min-w-0">
+          {/* Publishing & Classification */}
+          <div className="p-4 bg-[var(--color-surface)] border border-[var(--color-border)] space-y-4">
+            <h3 className="text-[11px] font-mono uppercase tracking-[0.08em] text-[var(--color-text-dim)] pb-2 border-b border-[var(--color-border)]">
+              Details &amp; Status
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-4">
+              <Field label="Type" required>
+                <select
+                  id="post-type"
+                  value={form.type}
+                  onChange={(e) => updateField('type', e.target.value)}
+                  className="input-field"
+                >
+                  {CONTENT_TYPE_LIST.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Subject">
+                <select
+                  id="post-subject"
+                  value={form.subject_id}
+                  onChange={(e) => updateField('subject_id', e.target.value)}
+                  className="input-field"
+                >
+                  <option value="">None</option>
+                  <SubjectSelectOptions subjects={subjects} activeSemester={activeSemester} />
+                </select>
+                {activeSubjectWarning}
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-4 pt-3 border-t border-[var(--color-border)]">
+              <Field label="Status">
+                <select
+                  id="post-status"
+                  value={form.status}
+                  onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    setForm((prev) => ({
+                      ...prev,
+                      status: nextStatus,
+                      publish_at: nextStatus === 'draft' ? prev.publish_at : '',
+                    }));
+                  }}
+                  className="input-field"
+                >
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </Field>
+
+              <Field label="Due Date & Time">
+                <input
+                  id="post-due-date"
+                  type="datetime-local"
+                  value={form.due_date}
+                  onChange={(e) => updateField('due_date', e.target.value)}
+                  className="input-field"
+                />
+                <p className="text-[11px] text-[var(--color-text-dim)] mt-1">
+                  Optional deadline for submissions/tasks
+                </p>
+              </Field>
+            </div>
+          </div>
+
+          {/* Schedule Publish Date */}
+          <div className="p-4 bg-[var(--color-surface)] border border-[var(--color-border)] space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+              <div>
+                <label htmlFor="post-publish-at" className="text-sm font-medium text-[var(--color-text)] flex items-center gap-1.5">
+                  <Clock size={14} className="text-[var(--color-amber)]" />
+                  Schedule Publish (Optional)
+                </label>
+                <p className="text-xs text-[var(--color-text-dim)] mt-0.5 leading-relaxed">
+                  Keep as draft until the scheduled date &amp; time, then publish automatically.
+                </p>
+              </div>
+              {form.publish_at && (
+                <button
+                  type="button"
+                  onClick={() => updateField('publish_at', '')}
+                  className="text-xs text-[var(--color-text-dim)] hover:text-[var(--color-text)] underline self-start shrink-0"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <input
+              id="post-publish-at"
+              type="datetime-local"
+              value={form.publish_at}
+              onChange={(e) => {
+                const val = e.target.value;
+                setForm((prev) => ({
+                  ...prev,
+                  publish_at: val,
+                  status: val && new Date(val).getTime() > Date.now() ? 'draft' : prev.status,
+                }));
+              }}
+              className="input-field"
+            />
+            {form.publish_at && !isNaN(new Date(form.publish_at).getTime()) && (
+              <p className="text-xs text-[var(--color-amber)]">
+                {new Date(form.publish_at).getTime() > Date.now()
+                  ? `Saved as Draft — will auto-publish on ${format(new Date(form.publish_at), 'dd-MM-yyyy · h:mm a')}.`
+                  : 'Selected time is in the past — post will publish immediately upon saving.'}
+              </p>
+            )}
+          </div>
+
+          {/* Pin Post & Duration Controls */}
+          <div className="p-4 bg-[var(--color-surface)] border border-[var(--color-border)] space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  id="post-is-pinned"
+                  checked={form.is_pinned}
+                  onChange={(e) => updateField('is_pinned', e.target.checked)}
+                  className="w-4 h-4 accent-[var(--color-accent)]"
+                />
+                <span className="text-sm font-medium text-[var(--color-text)] flex items-center gap-1.5">
+                  <Pin size={14} className={form.is_pinned ? 'text-[var(--color-accent)] fill-current' : 'text-[var(--color-text-muted)]'} />
+                  Pinned (Keep at top)
+                </span>
+              </label>
+              {form.is_pinned && (
+                <span className="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 bg-[var(--color-surface-2)] text-[var(--color-accent)] border border-[var(--color-accent)]/30">
+                  Active
+                </span>
+              )}
+            </div>
+
+            {form.is_pinned && (
+              <div className="pt-2.5 border-t border-[var(--color-border)] space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1.5">
+                    Pin Duration / Expiration
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2">
+                    {[
+                      { value: 'forever', label: 'Indefinite' },
+                      { value: 'until_due', label: 'Until Due Date', disabled: !form.due_date },
+                      { value: '1d', label: '24 Hours' },
+                      { value: '3d', label: '3 Days' },
+                      { value: '7d', label: '1 Week' },
+                      { value: '14d', label: '2 Weeks' },
+                      { value: 'custom', label: 'Custom Date' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        disabled={opt.disabled}
+                        onClick={() => updateField('pin_duration', opt.value)}
+                        className={`min-h-[40px] sm:min-h-[36px] px-3 py-2 text-xs font-medium transition-all border text-left flex items-center justify-between active:scale-[0.98] ${
+                          opt.value === 'custom' ? 'col-span-2 sm:col-span-1 xl:col-span-2' : ''
+                        } ${
+                          form.pin_duration === opt.value
+                            ? 'badge-inverse font-semibold border border-[var(--color-text)]'
+                            : opt.disabled
+                            ? 'bg-[var(--color-surface-2)] text-[var(--color-text-dim)] border-[var(--color-border-light)] opacity-65 cursor-not-allowed'
+                            : 'bg-[var(--color-surface-2)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] border-[var(--color-border)]'
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {form.pin_duration === opt.value && <span className="text-[10px]">✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Custom date picker */}
+                {form.pin_duration === 'custom' && (
+                  <div>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                      Select Unpin Date &amp; Time
+                    </label>
+                    <input
+                      id="post-pinned-until"
+                      type="datetime-local"
+                      value={form.pinned_until}
+                      onChange={(e) => updateField('pinned_until', e.target.value)}
+                      className="input-field"
+                    />
+                  </div>
+                )}
+
+                {/* Live Expiration Feedback */}
+                <div className="flex items-center gap-1.5 text-xs text-[var(--color-accent-hover)] bg-[var(--color-surface-2)] p-2.5 border border-[var(--color-border)]">
+                  <Clock size={13} className="shrink-0" />
+                  <span>
+                    {formatPinHelper(form.pin_duration, form.pinned_until, form.due_date)}
+                  </span>
                 </div>
               </div>
-            </div>
-          ))}
+            )}
+          </div>
 
-          <button
-            type="button"
-            onClick={addLink}
-            className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-accent-hover)] hover:underline pt-1 min-h-[38px] sm:min-h-[34px] touch-manipulation"
-          >
-            <Plus size={14} />
-            Add another link
-          </button>
+          {/* Desktop Submit Actions (right rail) */}
+          <div className="hidden xl:flex items-center gap-2.5 pt-1">
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn-primary flex-1 flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] active:scale-[0.99] disabled:opacity-60 text-sm font-semibold transition-all"
+            >
+              {saving ? (
+                <div className="w-4 h-4 rounded-full border-2 border-current/30 border-t-current animate-spin" />
+              ) : (
+                <Save size={16} />
+              )}
+              {saving ? 'Saving...' : existingPost ? 'Update Post' : 'Publish Post'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/admin/posts')}
+              className="px-4 py-2.5 min-h-[44px] border border-[var(--color-border)] text-sm font-medium text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] active:bg-[var(--color-surface-3)] transition-colors text-center shrink-0"
+            >
+              Cancel
+            </button>
+          </div>
         </div>
-      </Field>
+      </div>
 
-      {/* Submit Action Bar (Sticky on mobile for seamless submission) */}
-      <div className="sticky bottom-0 sm:static bg-[var(--color-bg)]/95 sm:bg-transparent backdrop-blur-md sm:backdrop-blur-none p-3 sm:p-0 -mx-4 sm:mx-0 pt-3 sm:pt-4 border-t border-[var(--color-border)] flex items-center gap-2.5 sm:gap-3 z-20 pb-safe">
+      {/* Submit Action Bar (Sticky bottom on mobile/tablet/small laptop) */}
+      <div className="xl:hidden sticky bottom-0 bg-[var(--color-bg)]/95 backdrop-blur-md p-3 -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 border-t border-[var(--color-border)] flex items-center gap-2.5 sm:gap-3 z-20 pb-safe">
         <button
           type="submit"
           disabled={saving}

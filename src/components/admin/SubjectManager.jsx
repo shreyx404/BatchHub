@@ -208,11 +208,13 @@ export default function SubjectManager() {
   const deleteCounts = deleteTarget ? (countsBySubject[deleteTarget.id] || { posts: 0, notes: 0 }) : { posts: 0, notes: 0 };
 
   return (
-    <div className="space-y-4 sm:space-y-5 max-w-3xl animate-fade-in">
-      <div className="flex items-center justify-between gap-3">
+    <div className="space-y-4 sm:space-y-5 w-full animate-fade-in">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 sm:pb-4 border-b border-[var(--color-border)]">
         <div>
-          <h2 className="text-xl font-bold text-[var(--color-text)]">Subjects</h2>
-          <p className="text-xs text-[var(--color-text-muted)] mt-0.5 font-light">
+          <h2 className="text-xl sm:text-2xl font-display font-medium text-[var(--color-text)] tracking-[-0.01em]">
+            Subjects
+          </h2>
+          <p className="text-[length:var(--text-xs)] text-[var(--color-text-muted)] mt-1 font-light">
             {activeSemester
               ? `Active semester: Semester ${activeSemester} — matching and unassigned subjects appear on Home.`
               : 'All subjects appear on student Home (no active semester filter set).'}
@@ -220,7 +222,7 @@ export default function SubjectManager() {
         </div>
         <button
           onClick={() => openCreate()}
-          className="btn-primary flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-sm font-semibold transition-colors shrink-0"
+          className="btn-primary flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-sm font-semibold transition-colors shrink-0 self-start sm:self-auto"
         >
           <Plus size={14} />
           Add Subject
@@ -229,54 +231,68 @@ export default function SubjectManager() {
 
       {/* Semester Filter Chips */}
       {(semesterChips.length > 0 || unassignedCount > 0) && (
-        <div className="flex items-center gap-1.5 overflow-x-auto touch-scroll py-0.5">
-          <button
-            type="button"
-            onClick={() => setSemesterFilter('all')}
-            className={`px-3 py-1.5 min-h-[34px] text-[11px] font-mono uppercase tracking-[0.04em] border transition-colors shrink-0 whitespace-nowrap ${
-              semesterFilter === 'all'
-                ? 'badge-inverse font-semibold border-[var(--color-text)]'
-                : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
-            }`}
-          >
-            All ({subjects.length})
-          </button>
-
-          {semesterChips.map(({ sem, count, isActive }) => {
-            const key = String(sem);
-            const selected = semesterFilter === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setSemesterFilter(key)}
-                className={`px-3 py-1.5 min-h-[34px] text-[11px] font-mono uppercase tracking-[0.04em] border transition-colors shrink-0 whitespace-nowrap flex items-center gap-1.5 ${
-                  selected
-                    ? 'badge-inverse font-semibold border-[var(--color-text)]'
-                    : isActive
-                    ? 'border-[var(--color-amber)]/50 bg-[var(--color-amber-dim)] text-[var(--color-amber)] hover:border-[var(--color-amber)]'
-                    : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
-                }`}
-              >
-                <span>Sem {sem}</span>
-                {isActive && <span className="text-[9px] opacity-90">· Active</span>}
-                <span className="opacity-70">({count})</span>
-              </button>
-            );
-          })}
-
-          {unassignedCount > 0 && (
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto touch-scroll py-0.5 min-w-0">
             <button
               type="button"
-              onClick={() => setSemesterFilter('unassigned')}
-              className={`px-3 py-1.5 min-h-[34px] text-[11px] font-mono uppercase tracking-[0.04em] border transition-colors shrink-0 whitespace-nowrap ${
-                semesterFilter === 'unassigned'
+              onClick={() => setSemesterFilter('all')}
+              className={`px-3 py-1.5 min-h-[36px] text-[11px] font-mono uppercase tracking-[0.04em] border transition-colors shrink-0 whitespace-nowrap ${
+                semesterFilter === 'all'
                   ? 'badge-inverse font-semibold border-[var(--color-text)]'
                   : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
               }`}
             >
-              Unassigned ({unassignedCount})
+              All ({subjects.length})
             </button>
+
+            {semesterChips.map(({ sem, count, isActive }) => {
+              const key = String(sem);
+              const selected = semesterFilter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSemesterFilter(key)}
+                  className={`px-3 py-1.5 min-h-[36px] text-[11px] font-mono uppercase tracking-[0.04em] border transition-colors shrink-0 whitespace-nowrap flex items-center gap-1.5 ${
+                    selected
+                      ? 'badge-inverse font-semibold border-[var(--color-text)]'
+                      : isActive
+                      ? 'border-[var(--color-amber)]/50 bg-[var(--color-amber-dim)] text-[var(--color-amber)] hover:border-[var(--color-amber)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
+                  }`}
+                >
+                  <span>Sem {sem}</span>
+                  {isActive && <span className="text-[9px] opacity-90">· Active</span>}
+                  <span className="opacity-70">({count})</span>
+                </button>
+              );
+            })}
+
+            {unassignedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setSemesterFilter('unassigned')}
+                className={`px-3 py-1.5 min-h-[36px] text-[11px] font-mono uppercase tracking-[0.04em] border transition-colors shrink-0 whitespace-nowrap ${
+                  semesterFilter === 'unassigned'
+                    ? 'badge-inverse font-semibold border-[var(--color-text)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
+                }`}
+              >
+                Unassigned ({unassignedCount})
+              </button>
+            )}
+          </div>
+
+          {activeSemester && (
+            <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--color-text-dim)] shrink-0 whitespace-nowrap">
+              <span className="text-[var(--color-amber)]">
+                {subjects.filter((s) => isSubjectVisibleInSemester(s, activeSemester)).length} on Home
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {subjects.filter((s) => !isSubjectVisibleInSemester(s, activeSemester)).length} hidden
+              </span>
+            </div>
           )}
         </div>
       )}
@@ -334,24 +350,31 @@ export default function SubjectManager() {
                 </div>
               )}
 
-              <div className="space-y-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-2.5 sm:gap-3 items-stretch">
                 {group.subjects.map((subject) => {
                   const counts = countsBySubject[subject.id] || { posts: 0, notes: 0 };
                   const visibleOnHome = isSubjectVisibleInSemester(subject, activeSemester);
                   return (
                     <div
                       key={subject.id}
-                      className="flex items-center gap-3 px-4 py-3 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border-light)] transition-all group"
+                      className="flex items-center gap-3 px-4 py-3.5 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border-light)] transition-all group h-full"
                     >
                       <div
                         className="w-2.5 h-2.5 rotate-45 shrink-0"
                         style={{ background: subject.color || '#6366f1' }}
                       />
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-medium text-[var(--color-text)]">
-                            {subject.name}
-                          </p>
+                        <p className="text-sm font-medium text-[var(--color-text)] leading-snug line-clamp-2">
+                          {subject.name}
+                        </p>
+                        <div className="flex items-center gap-x-2 gap-y-1 mt-1.5 flex-wrap text-xs text-[var(--color-text-dim)] font-mono">
+                          {subject.code && <span>{subject.code}</span>}
+                          {subject.code && <span aria-hidden="true">·</span>}
+                          <span>
+                            {counts.posts} {counts.posts === 1 ? 'post' : 'posts'} · {counts.notes} {counts.notes === 1 ? 'note' : 'notes'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                           {subject.semester ? (
                             <span className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-[0.06em] border border-[var(--color-border-light)] bg-[var(--color-surface-2)] text-[var(--color-text-muted)]">
                               Sem {subject.semester}
@@ -367,18 +390,11 @@ export default function SubjectManager() {
                                 On Home
                               </span>
                             ) : (
-                              <span className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-[0.06em] text-[var(--color-text-dim)]">
+                              <span className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-[0.06em] border border-[var(--color-border)] text-[var(--color-text-dim)]">
                                 Hidden on Home
                               </span>
                             )
                           )}
-                        </div>
-                        <div className="flex items-center gap-2 mt-0.5 flex-wrap text-xs text-[var(--color-text-dim)] font-mono">
-                          {subject.code && <span>{subject.code}</span>}
-                          {subject.code && <span aria-hidden="true">·</span>}
-                          <span>
-                            {counts.posts} {counts.posts === 1 ? 'post' : 'posts'} · {counts.notes} {counts.notes === 1 ? 'note' : 'notes'}
-                          </span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0 opacity-100 transition-opacity">

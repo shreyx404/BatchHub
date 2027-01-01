@@ -253,14 +253,14 @@ Response → UI updates immediately in active folder and updates folder counter 
     │   ├── <AdminSidebar>         // Navigation sidebar (Dashboard, Create, Posts, Subjects, Calendar, Settings)
     │   └── Nested routes:
     │       ├── <AdminDashboard>   // "/admin" — Active-semester chip + stats (active subject count) + quick actions + Student View preview
-    │       ├── <PostForm>         // "/admin/create" — New post (semester-grouped subject <optgroup> + non-active semester warning)
+    │       ├── <PostForm>         // "/admin/create" — Full-width 2-col xl+ editor (Edit/Split/Preview Markdown + links | sticky Details/Status, Schedule, Pin, actions)
     │       ├── <EditPostWrapper>  // "/admin/edit/:id" — Edit post
     │       │   └── <PostForm>
     │       ├── <PostTable>        // "/admin/posts" — All posts list (status tabs + search/semester/subject/type filters + Sem badges + sort/export)
-    │       ├── <SubjectManager>   // "/admin/subjects" — Semester-grouped CRUD subjects, filter chips, Home visibility badges, post/note counts
+    │       ├── <SubjectManager>   // "/admin/subjects" — Full-width 1/2/3-col semester-grouped CRUD subjects, filter chips, Home visibility badges & summary
     │       ├── <AdminCalendar>    // "/admin/calendar" — Dedicated calendar view in admin (Month/Week/Agenda)
-    │       ├── <NotesManager>     // "/admin/notes" — Semester-filtered subject folders, <optgroup> subject selector, contextual CRUD & search
-    │       └── <SettingsManager>  // "/admin/settings" — Active Semester (with live student-visibility impact preview) & College Material URL
+    │       ├── <NotesManager>     // "/admin/notes" — Full-width 1/2/3-col subject folders, 2-col xl+ note rows, <optgroup> selector & search
+    │       └── <SettingsManager>  // "/admin/settings" — Full-width 2-col xl+ equal-height Active Semester & College Material URL cards with aligned footers
     │
     └── <NotFoundPage> (Lazy)      // "*" — 404
 ```

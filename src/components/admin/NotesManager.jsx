@@ -250,38 +250,36 @@ export default function NotesManager() {
   if (loading && notes.length === 0) return <LoadingSpinner />;
 
   return (
-    <div className="space-y-6 max-w-5xl animate-fade-in">
+    <div className="space-y-5 sm:space-y-6 w-full animate-fade-in">
       {/* ── Global Search Active View ── */}
       {isSearching ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="relative flex-1 max-w-md">
-                <Search
-                  size={15}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)]"
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search notes across all subjects..."
-                  className="input-field !pl-9 !pr-9 min-h-[40px] text-sm"
-                  autoFocus
-                />
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)] hover:text-[var(--color-text)]"
-                >
-                  <X size={15} />
-                </button>
-              </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 sm:max-w-xl">
+              <Search
+                size={15}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)]"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search notes across all subjects..."
+                className="input-field !pl-9 !pr-9 min-h-[40px] text-sm"
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)] hover:text-[var(--color-text)]"
+              >
+                <X size={15} />
+              </button>
             </div>
             <button
               onClick={() => openCreate()}
-              className="btn-primary flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-colors shrink-0"
+              className="btn-primary flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] text-sm font-semibold transition-colors shrink-0 self-start sm:self-auto"
             >
               <Plus size={14} />
               Add Note
@@ -299,7 +297,7 @@ export default function NotesManager() {
               description={`No notes matched "${searchQuery}". Try a different search term.`}
             />
           ) : (
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
               {searchResults.map((note) => (
                 <NoteRowItem
                   key={note.id}
@@ -415,7 +413,7 @@ export default function NotesManager() {
               </button>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
               {currentFolderNotes.map((note) => (
                 <NoteRowItem
                   key={note.id}
@@ -429,25 +427,22 @@ export default function NotesManager() {
         </div>
       ) : (
         /* ── Root Folders Overview View ── */
-        <div className="space-y-6">
+        <div className="space-y-5 sm:space-y-6">
           {/* Header & Controls */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[var(--color-border)]">
             <div>
-              <h2 className="text-xl sm:text-2xl font-display font-semibold text-[var(--color-text)] tracking-[-0.01em]">
+              <h2 className="text-xl sm:text-2xl font-display font-medium text-[var(--color-text)] tracking-[-0.01em]">
                 Notes
               </h2>
-              <p
-                className="text-xs text-[var(--color-text-muted)] uppercase tracking-[0.04em] mt-1 font-light"
-                style={{ fontVariant: 'all-small-caps' }}
-              >
-                Select a subject folder to view and add notes
+              <p className="text-[length:var(--text-xs)] text-[var(--color-text-muted)] mt-1 font-light">
+                Select a subject folder to view, organize, and add study notes.
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 self-start sm:self-auto">
               <button
                 onClick={() => openCreate()}
-                className="btn-primary flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-colors"
+                className="btn-primary flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-sm font-semibold transition-colors"
               >
                 <Plus size={14} />
                 Add Note
@@ -455,9 +450,9 @@ export default function NotesManager() {
             </div>
           </div>
 
-          {/* Quick Search */}
-          <div className="space-y-3">
-            <div className="relative max-w-md">
+          {/* Quick Search & Semester Filters */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="relative w-full lg:max-w-sm xl:max-w-md shrink-0">
               <Search
                 size={15}
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)]"
@@ -472,11 +467,11 @@ export default function NotesManager() {
             </div>
 
             {(availableSemesters.length > 0 || hasUnassignedSubjects) && (
-              <div className="flex items-center gap-1.5 overflow-x-auto touch-scroll pb-0.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto touch-scroll pb-0.5 lg:justify-end min-w-0">
                 <button
                   type="button"
                   onClick={() => setSelectedSemester(null)}
-                  className={`px-3 py-1.5 min-h-[34px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 whitespace-nowrap ${
+                  className={`px-3 py-1.5 min-h-[36px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 whitespace-nowrap ${
                     selectedSemester === null
                       ? 'badge-inverse font-semibold border-[var(--color-text)]'
                       : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
@@ -489,7 +484,7 @@ export default function NotesManager() {
                     key={sem}
                     type="button"
                     onClick={() => setSelectedSemester(sem)}
-                    className={`px-3 py-1.5 min-h-[34px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 whitespace-nowrap ${
+                    className={`px-3 py-1.5 min-h-[36px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 whitespace-nowrap ${
                       selectedSemester === sem
                         ? 'badge-inverse font-semibold border-[var(--color-text)]'
                         : activeSemester === sem
@@ -504,7 +499,7 @@ export default function NotesManager() {
                   <button
                     type="button"
                     onClick={() => setSelectedSemester('unassigned')}
-                    className={`px-3 py-1.5 min-h-[34px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 whitespace-nowrap ${
+                    className={`px-3 py-1.5 min-h-[36px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 whitespace-nowrap ${
                       selectedSemester === 'unassigned'
                         ? 'badge-inverse font-semibold border-[var(--color-text)]'
                         : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
@@ -540,7 +535,7 @@ export default function NotesManager() {
                 }
               />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 items-stretch">
                 {visibleSubjects.map((subject) => {
                   const count = notesCountBySubject[subject.id] || 0;
                   const subjectColor = subject.color || 'var(--color-amber)';
@@ -548,21 +543,22 @@ export default function NotesManager() {
                   return (
                     <div
                       key={subject.id}
-                      className="group relative flex items-stretch border-l border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)]/50 transition-all duration-300 hover:-translate-y-0.5 hover:translate-x-0.5"
+                      className="group relative flex items-stretch h-full border border-[var(--color-border)] border-l-[var(--color-border-light)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)]/50 hover:border-[var(--color-border-light)] transition-all duration-300"
                       style={{
                         '--hover-border-color': subjectColor,
                       }}
                     >
                       {/* Ledger Node Marker */}
                       <div
-                        className="absolute left-[-4px] top-[26px] w-[7px] h-[7px] bg-[var(--color-border-light)] transition-colors duration-300 group-hover:bg-[var(--hover-border-color)]"
+                        className="absolute left-[-4px] top-1/2 -translate-y-1/2 w-[7px] h-[7px] opacity-75 group-hover:opacity-100 transition-opacity duration-300"
                         style={{
+                          background: subjectColor,
                           clipPath: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
                         }}
                       />
                       {/* Ledger glowing line overlay */}
                       <div
-                        className="absolute left-0 top-0 w-[1px] h-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                        className="absolute left-[-1px] top-0 w-[1px] h-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"
                         style={{
                           background: `linear-gradient(to bottom, transparent, ${subjectColor}, transparent)`,
                         }}
@@ -572,29 +568,22 @@ export default function NotesManager() {
                       <button
                         type="button"
                         onClick={() => handleSelectFolder(subject.id)}
-                        className="flex-1 flex items-center gap-3.5 pl-5 sm:pl-6 py-4 pr-3 text-left min-w-0"
+                        className="flex-1 flex items-center gap-3.5 pl-5 py-4 pr-2.5 text-left min-w-0"
                       >
                         <div
-                          className="p-3 bg-[var(--color-surface-2)] border border-[var(--color-border)] group-hover:border-[var(--hover-border-color)] transition-colors duration-300 flex items-center justify-center shrink-0"
+                          className="p-2.5 sm:p-3 bg-[var(--color-surface-2)] border border-[var(--color-border)] group-hover:border-[var(--hover-border-color)] transition-colors duration-300 flex items-center justify-center shrink-0"
                         >
                           <Folder
-                            size={20}
+                            size={19}
                             className="text-[var(--color-text-dim)] group-hover:text-[var(--hover-border-color)] transition-colors duration-300"
                           />
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-sm sm:text-base font-display font-semibold text-[var(--color-text)] tracking-[-0.01em] leading-snug truncate">
-                              {subject.name}
-                            </h3>
-                            {subject.semester && (
-                              <span className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-[0.06em] border border-[var(--color-border-light)] bg-[var(--color-surface-2)] text-[var(--color-text-muted)] shrink-0">
-                                Sem {subject.semester}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2 mt-1">
+                          <h3 className="text-sm sm:text-[15px] font-display font-semibold text-[var(--color-text)] tracking-[-0.01em] leading-snug line-clamp-2">
+                            {subject.name}
+                          </h3>
+                          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                             {subject.code && (
                               <span className="text-[10px] font-mono tracking-[0.04em] text-[var(--color-text-dim)] uppercase">
                                 {subject.code}
@@ -603,12 +592,17 @@ export default function NotesManager() {
                             <span className="text-[10px] font-mono text-[var(--color-text-dim)]">
                               • {count} {count === 1 ? 'note' : 'notes'}
                             </span>
+                            {subject.semester && (
+                              <span className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-[0.06em] border border-[var(--color-border-light)] bg-[var(--color-surface-2)] text-[var(--color-text-muted)] shrink-0">
+                                Sem {subject.semester}
+                              </span>
+                            )}
                           </div>
                         </div>
 
                         <ChevronRight
                           size={16}
-                          className="text-[var(--color-text-dim)] group-hover:text-[var(--color-text)] group-hover:translate-x-0.5 transition-all shrink-0 ml-1"
+                          className="text-[var(--color-text-dim)] group-hover:text-[var(--color-text)] group-hover:translate-x-0.5 transition-all shrink-0"
                         />
                       </button>
 
@@ -622,7 +616,7 @@ export default function NotesManager() {
                           }}
                           title={`Add Note to ${subject.name}`}
                           aria-label={`Add Note to ${subject.name}`}
-                          className="p-2 border border-dashed border-[var(--color-border)] hover:border-[var(--hover-border-color)] hover:bg-[var(--color-surface-2)] text-[var(--color-text-dim)] hover:text-[var(--color-text)] transition-all min-h-[36px] min-w-[36px] flex items-center justify-center"
+                          className="p-2 border border-dashed border-[var(--color-border)] hover:border-[var(--hover-border-color)] hover:bg-[var(--color-surface-2)] text-[var(--color-text-dim)] hover:text-[var(--color-text)] transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
                         >
                           <Plus size={14} />
                         </button>
@@ -634,10 +628,10 @@ export default function NotesManager() {
                 {/* Uncategorized Folder (if any notes exist without subject) */}
                 {uncategorizedNotes.length > 0 && (selectedSemester === null || selectedSemester === 'unassigned') && (
                   <div
-                    className="group relative flex items-stretch border-l border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)]/50 transition-all duration-300 hover:-translate-y-0.5 hover:translate-x-0.5"
+                    className="group relative flex items-stretch h-full border border-[var(--color-border)] border-l-[var(--color-border-light)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)]/50 hover:border-[var(--color-border-light)] transition-all duration-300"
                   >
                     <div
-                      className="absolute left-[-4px] top-[26px] w-[7px] h-[7px] bg-[var(--color-border-light)]"
+                      className="absolute left-[-4px] top-1/2 -translate-y-1/2 w-[7px] h-[7px] bg-[var(--color-border-light)]"
                       style={{
                         clipPath: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
                       }}
@@ -645,16 +639,16 @@ export default function NotesManager() {
                     <button
                       type="button"
                       onClick={() => handleSelectFolder('uncategorized')}
-                      className="flex-1 flex items-center gap-3.5 pl-5 sm:pl-6 py-4 pr-3 text-left min-w-0"
+                      className="flex-1 flex items-center gap-3.5 pl-5 py-4 pr-3 text-left min-w-0"
                     >
-                      <div className="p-3 bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
-                        <Folder size={20} className="text-[var(--color-text-dim)]" />
+                      <div className="p-2.5 sm:p-3 bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
+                        <Folder size={19} className="text-[var(--color-text-dim)]" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="text-sm sm:text-base font-display font-semibold text-[var(--color-text)] truncate">
+                        <h3 className="text-sm sm:text-[15px] font-display font-semibold text-[var(--color-text)] leading-snug line-clamp-2">
                           Uncategorized Notes
                         </h3>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex items-center gap-2 mt-1.5">
                           <span className="text-[10px] font-mono tracking-[0.04em] text-[var(--color-text-dim)] uppercase">
                             GENERAL
                           </span>
@@ -666,7 +660,7 @@ export default function NotesManager() {
                       </div>
                       <ChevronRight
                         size={16}
-                        className="text-[var(--color-text-dim)] group-hover:text-[var(--color-text)] group-hover:translate-x-0.5 transition-all shrink-0 ml-1"
+                        className="text-[var(--color-text-dim)] group-hover:text-[var(--color-text)] group-hover:translate-x-0.5 transition-all shrink-0"
                       />
                     </button>
                   </div>
@@ -848,57 +842,62 @@ export default function NotesManager() {
 /* ── Note Row Item Component ── */
 function NoteRowItem({ note, onEdit, onDelete }) {
   return (
-    <div className="flex items-center gap-3 px-4 py-3 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border-light)] transition-all group">
-      {/* Subject color indicator */}
-      <div
-        className="w-2.5 h-2.5 rotate-45 shrink-0"
-        style={{
-          background:
-            note.subjects?.color || 'var(--color-border-light)',
-        }}
-      />
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border-light)] transition-all group h-full">
+      <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0">
+        {/* Subject color indicator */}
+        <div
+          className="w-2.5 h-2.5 rotate-45 shrink-0 mt-1.5 sm:mt-0"
+          style={{
+            background:
+              note.subjects?.color || 'var(--color-border-light)',
+          }}
+        />
 
-      {/* Info */}
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-[var(--color-text)] truncate">
-          {note.title}
-        </p>
-        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-          {note.subjects && (
-            <span className="text-[10px] font-mono text-[var(--color-text-dim)] tracking-[0.04em] uppercase">
-              {note.subjects.code || note.subjects.name}
-              {note.subjects.semester ? ` · Sem ${note.subjects.semester}` : ''}
-            </span>
-          )}
-          {note.subtitle && (
-            <span className="text-[10px] text-[var(--color-text-dim)] truncate">
-              {note.subtitle}
-            </span>
-          )}
-          {note.tags && note.tags.length > 0 && (
-            <div className="flex items-center gap-1">
-              {note.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="px-1.5 py-0.2 text-[8.5px] font-mono uppercase bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text-dim)]"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
+        {/* Info */}
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-[var(--color-text)] break-words sm:truncate">
+            {note.title}
+          </p>
+          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+            {note.subjects && (
+              <span className="text-[10px] font-mono text-[var(--color-text-dim)] tracking-[0.04em] uppercase">
+                {note.subjects.code || note.subjects.name}
+                {note.subjects.semester ? ` · Sem ${note.subjects.semester}` : ''}
+              </span>
+            )}
+            {note.subjects && note.subtitle && (
+              <span aria-hidden="true" className="text-[10px] text-[var(--color-text-dim)]">·</span>
+            )}
+            {note.subtitle && (
+              <span className="text-[10px] text-[var(--color-text-dim)] truncate max-w-full">
+                {note.subtitle}
+              </span>
+            )}
+            {note.tags && note.tags.length > 0 && (
+              <div className="flex items-center gap-1 flex-wrap">
+                {note.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="px-1.5 py-0.5 text-[8.5px] font-mono uppercase bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text-dim)]"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-2 shrink-0 justify-end pt-2.5 sm:pt-0 border-t border-[var(--color-border)]/50 sm:border-t-0">
         <a
           href={note.url}
           target="_blank"
           rel="noopener noreferrer"
           title="Open Note URL"
           aria-label="Open Note URL"
-          className="p-2 bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text-dim)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)]/80 transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
+          className="p-2 bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-3)] transition-colors min-h-[40px] min-w-[40px] sm:min-h-[38px] sm:min-w-[38px] flex items-center justify-center"
         >
           <ExternalLink size={14} />
         </a>
@@ -907,7 +906,7 @@ function NoteRowItem({ note, onEdit, onDelete }) {
           onClick={onEdit}
           title="Edit Note"
           aria-label="Edit Note"
-          className="p-2 bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-2)]/80 active:bg-[var(--color-surface-3)] transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
+          className="p-2 bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-2)]/80 active:bg-[var(--color-surface-3)] transition-colors min-h-[40px] min-w-[40px] sm:min-h-[38px] sm:min-w-[38px] flex items-center justify-center"
         >
           <Edit2 size={14} />
         </button>
@@ -916,7 +915,7 @@ function NoteRowItem({ note, onEdit, onDelete }) {
           onClick={onDelete}
           title="Delete Note"
           aria-label="Delete Note"
-          className="p-2 bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 active:bg-red-500/30 transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
+          className="p-2 bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 active:bg-red-500/30 transition-colors min-h-[40px] min-w-[40px] sm:min-h-[38px] sm:min-w-[38px] flex items-center justify-center"
         >
           <Trash2 size={14} />
         </button>
