@@ -1,7 +1,7 @@
 # BatchHub — Architecture Document
 
-> **Version:** 1.8  
-> **Last Updated:** 2026-12-01
+> **Version:** 1.9  
+> **Last Updated:** 2027-01-01
 
 ---
 
@@ -32,6 +32,9 @@
 │                                          │                      │
 └──────────────────────────────────────────┼──────────────────────┘
 ```
+
+- **Multi-Semester Support:** `subjects.semester` (`1–12`, nullable) tags academic subjects per semester while `app_settings` (`active_semester`) drives default subject scoping on `HomePage`, `CalendarPage`, and `NotesPage` via `useActiveSemester.js`. Past semesters remain fully accessible through semester filter strips in `ArchivePage` and `NotesPage` without deleting historical posts or notes.
+- **CSP-Compliant Theme Initialization:** Pre-hydration theme detection lives in external `public/theme-init.js` rather than an inline `<script>`, maintaining strict `script-src 'self'` CSP with zero FOUC.
 
 ### 2.1 Student Reading Posts
 

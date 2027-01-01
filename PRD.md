@@ -1,7 +1,7 @@
 # BatchHub — Product Requirements Document (PRD)
 
-> **Version:** 1.9  
-> **Last Updated:** 2026-12-01  
+> **Version:** 2.0  
+> **Last Updated:** 2027-01-01  
 > **Status:** Living Document
 
 ---
@@ -55,7 +55,8 @@ College batches rely on WhatsApp groups to share assignments, deadlines, lab sch
 | F-08e | **Editorial Elevated Design System** | Dark editorial aesthetic upgraded with 5-tier surface elevation ladder (`#000000` to `#141414`), warm amber accent tokens (`#D4A574`) for subtle focal hierarchy and urgency, oversized Playfair Display hero with live batch statistics counter, typographic countdown cards (`DD:HH:MM`) with live ticking, Bento grid layouts in notices & pinned feeds, continuous ledger timeline (`gap-0`), section dividers with diamond markers, and historical styling for the archive page. |
 | F-08f | **Dark / Light Theme Toggle** | Dual-theme system featuring the baseline dark editorial aesthetic alongside a light editorial paper aesthetic (`#F8F7F4` linen background, `#FFFFFF` cards, `#181716` deep charcoal typography, `#A86A24` calibrated amber ink). Zero-flicker anti-flash startup script in `index.html`, `localStorage` persistence under `batchhub_theme`, dynamic OS preference listener, and sharp `<ThemeToggle />` controls with Sun/Moon animations in header navigation, admin dashboard, and login screen. |
 | F-08g | **College Study Material Header Button** | Permanent header navigation button located between **Archive** and the **Theme toggle**, redirecting students directly to the batch's centralized Google Drive repository for semester materials, notes, syllabus, and study resources in a new tab (`target="_blank" rel="noopener noreferrer"`). |
-| F-08h | **Notes Gallery (Folder View)** | Dedicated full-page Notes section (`/notes`) replacing flat lists with an intuitive folder-based UI. Subjects act as folders containing externally-hosted HTML study notes. Features global debounced search spanning across all subjects. |
+| F-08h | **Notes Gallery (Folder View)** | Dedicated full-page Notes section (`/notes`) replacing flat lists with an intuitive folder-based UI. Subjects act as folders containing externally-hosted HTML study notes with note counts and semester badges. Features semester filtering and global debounced search spanning across all subjects. |
+| F-08i | **Multi-Semester Organization** | Non-destructive semester tagging (`subjects.semester`) paired with an admin-controlled **Active Semester** (`app_settings.active_semester`). Home and Calendar focus on the current semester while Archive and Notes provide `All Semesters / Sem X` filter strips so prior semesters remain permanently browsable. |
 
 ### 3.2 Admin Dashboard (Password-Protected)
 
@@ -65,11 +66,11 @@ College batches rely on WhatsApp groups to share assignments, deadlines, lab sch
 | F-09a | **Back to Home Navigation** | Dedicated top-left return navigation link ("← Back to BatchHub") on the admin login screen allowing students or users who navigate to `/admin` to smoothly return to the public homepage |
 | F-10 | **Dashboard Overview & Live Student View** | Stats cards (total posts, published, drafts, archived, subjects), quick action buttons, and an embedded live "Student View" preview panel mirroring the homepage feed |
 | F-11 | **Post CRUD & Management** | Create, edit, publish, archive, and delete posts with live Markdown preview; filter by status and sort by created date or due date |
-| F-12 | **Subject Manager** | Create, edit, delete subjects with color coding |
+| F-12 | **Subject Manager** | Create, edit, delete subjects with color coding and optional semester assignment (`Sem 1`–`Sem 8`) |
 | F-13 | **Resource Links & Attachments** | Add and rearrange labeled resource links (Google Drive, Classroom, PDFs, GitHub) using drag-and-drop handles or 1-click Move Up / Move Down buttons |
 | F-14 | **Metadata & Pin Duration Management** | Pin duration presets (`Indefinite`, `Until Due Date`, `24 Hours`, `3 Days`, `1 Week`, `2 Weeks`, `Custom Date`) with live expiration preview, external links (label + URL pairs with sequence reordering), due dates, and status control (tag input omitted for streamlined publishing) |
 | F-14a | **Admin Calendar View** | Dedicated multi-mode calendar view in Admin Dashboard (`/admin/calendar`) accessible from sidebar navigation for inspecting batch deliverables in Month, Week, and Agenda modes, featuring status filters for matrix views (`All`, `Upcoming`, `Past Due`, `Archived`, `Drafts`), upcoming queue, and direct "Edit Post" shortcuts (with past/archived items excluded in Agenda mode) |
-| F-14b | **App Settings & Material Link Manager** | Dedicated admin settings view (`/admin/settings`) accessible from sidebar and dashboard quick actions to manage system configurations, test links in a new tab, reset to defaults, and update the global College Study Material URL with instant real-time sync across all mounted headers. |
+| F-14b | **App Settings & Material Link Manager** | Dedicated admin settings view (`/admin/settings`) accessible from sidebar and dashboard quick actions to manage the global **Active Semester** and College Study Material URL with live validation, test links, reset to defaults, and instant real-time cross-component sync. |
 | F-14c | **Admin Notes Manager (Subject Folders)** | Dedicated subject folder interface (`/admin/notes`) mirroring the student gallery. Administrators browse subject folders with live note counts, open folders, and add/manage notes directly inside each subject folder with pre-selected subjects, URL validation, and cross-subject search. |
 
 

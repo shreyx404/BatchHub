@@ -1,7 +1,7 @@
 # BatchHub — AI Agent Guidelines
 
-> **Version:** 2.1  
-> **Last Updated:** 2026-12-01
+> **Version:** 2.2  
+> **Last Updated:** 2027-01-01
 
 This file provides context and rules for AI coding agents working on the BatchHub codebase.
 
@@ -42,6 +42,7 @@ src/
 │   ├── useCalendar.js    # useCalendarPosts(year, month)
 │   ├── useArchivePosts.js# useArchivePosts(filters, sortBy) — archived post query & multi-sort
 │   ├── useCollegeMaterial.js# useCollegeMaterial() — reactive college study material URL state & sync
+│   ├── useActiveSemester.js # useActiveSemester() — reactive active semester filter state & sync
 │   ├── useNotifications.js# useNotifications() — push subscription, new-post & deadline alerts
 │   └── useAdmin.js       # useAdmin() — auth state + login/logout + 24h lockout (instant demo bypass)
 ├── components/
@@ -74,6 +75,9 @@ supabase/
 
 scripts/
 └── register-discord-commands.js   # One-time Discord slash command registration
+
+public/
+└── theme-init.js         # External pre-hydration theme initializer (CSP-compliant, zero FOUC)
 ```
 
 ---

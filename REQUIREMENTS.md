@@ -1,7 +1,7 @@
 # BatchHub — Requirements Specification
 
-> **Version:** 1.9  
-> **Last Updated:** 2026-12-01
+> **Version:** 2.0  
+> **Last Updated:** 2027-01-01
 
 ---
 
@@ -99,7 +99,7 @@
 
 | ID | Requirement | Priority | Status |
 |----|-------------|----------|--------|
-| FR-039 | Create subjects with name, code, and hex color | P0 | ✅ Implemented |
+| FR-039 | Create subjects with name, code, hex color, and optional semester (`1–12`) | P0 | ✅ Implemented |
 | FR-040 | Edit existing subjects | P0 | ✅ Implemented |
 | FR-041 | Delete subjects (associated posts get `subject_id = NULL` via `ON DELETE SET NULL`) | P0 | ✅ Implemented |
 
@@ -109,6 +109,9 @@
 |----|-------------|----------|--------|
 | FR-041n | Dedicated Admin Settings section at `/admin/settings` accessible from sidebar navigation and dashboard quick actions to manage global batch configurations | P0 | ✅ Implemented |
 | FR-041o | Allow administrators to view, test ("Test Link"), reset to default, and update the College Study Material URL with strict HTTP/HTTPS validation and real-time cross-component synchronization | P0 | ✅ Implemented |
+| FR-041p | Allow administrators to configure the global **Active Semester** (`app_settings.active_semester`) in `/admin/settings` to scope Home & Calendar filters to the active term while preserving past semesters in Archive & Notes | P0 | ✅ Implemented |
+| FR-041q | Validate post UUID format client-side in `usePost.js` before querying Supabase, rendering a clean 404 screen for invalid/missing IDs without exposing raw database errors | P0 | ✅ Implemented |
+| FR-041r | Provide mobile navigation dropdown drawer (`< sm`) with uniform `≥40×40px` touch targets for Bell, Theme, and Menu controls, dynamic route `<title>` updates, and WCAG AA footer contrast in both themes | P1 | ✅ Implemented |
 
 ### 1.7 Academic Deadlines Calendar View
 

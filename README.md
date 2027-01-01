@@ -13,7 +13,9 @@ BatchHub is a modern, mobile-first web app that serves as a centralized academic
 - ⏱️ **Typographic Countdown Cards:** Live-ticking `DD:HH:MM` numeric blocks in the upcoming deadlines banner with count-pulse animations and urgent diamond glows
 - 🍱 **Bento Grid Layouts:** High-priority notices and pinned updates feature dynamic 2-column lead cards
 - 📜 **Continuous Ledger Timeline:** Seamless zero-gap timeline (`gap-0`) with diamond markers and hover illumination
-- 🧭 **Quick Footer Navigation:** Ergonomic bottom bar with quick routes (Home, Calendar, Archive) and amber hover states
+- 🧭 **Quick Footer Navigation:** Ergonomic bottom bar with quick routes (Home, Calendar, Archive, Notes) and WCAG-compliant contrast across both themes
+- 🗂️ **Multi-Semester Organization:** Keep prior semesters safely archived and browsable via `All Semesters / Sem X` filter strips in Archive and Notes while Home and Calendar focus on the current active semester
+- 📱 **Mobile-First Navigation Drawer:** Clean compact mobile header (`Bell`, `Theme`, `Menu` — uniform `40×40px` touch targets) opening a full-width dropdown drawer for Calendar, Archive, Notes, Study Material, and Admin
 - 🔍 Browse, search (`Ctrl + K`), and filter updates
 - 🗓️ Full-page interactive Academic Deadlines Calendar (`/calendar`) with **Month**, **Week** (7-day timetable), and **Agenda** (chronological timeline strictly presenting active upcoming deliverables with contained independent scroll and sticky date headers) views, default selection date set to TODAY, subject filter chips, date navigation, today snap-back, selected-date inspector with empty-state handling, upcoming 7-day deadlines sidebar, and greyed-out display of past & archived deliverables in grid/week views
 - 🗄️ Full-page Archive gallery (`/archive`) to browse, search (`Ctrl + K`), filter (by content type and subject), and sort (Recent, Oldest, Due Date, A → Z) past events, expired deliverables, and completed assignments with bi-directional URL parameter state
@@ -29,7 +31,7 @@ BatchHub is a modern, mobile-first web app that serves as a centralized academic
 
 ### Admin (BR)
 - 🔐 Password-protected admin dashboard backed by a secure Serverless API (with "← Back to BatchHub" escape navigation in the top-left corner of the login screen)
-- ⚙️ **App Settings & Material Link Manager:** Dedicated `/admin/settings` management view to configure, test in a new tab, reset to default, and update the global College Study Material URL with instant real-time sync across all mounted headers
+- ⚙️ **App Settings & Active Semester Manager:** Dedicated `/admin/settings` management view to switch the global **Active Semester** in one click, and configure, test, reset, and update the College Study Material URL with instant real-time sync across all mounted headers
 - 📝 **Admin Notes Manager (Subject Folders):** Manage study notes via an intuitive subject folder interface where admins navigate by folders and create notes directly inside subject folders with pre-selected subjects
 - 👁️ Live "Student View" preview embedded directly inside the Admin Dashboard overview
 - 🗓️ Integrated multi-mode Admin Calendar view (`/admin/calendar`) with status filters (All, Upcoming, Past Due, Archived, Drafts), quick New Deadline action, and direct edit shortcuts
