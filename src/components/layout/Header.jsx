@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Settings, CalendarClock, Archive, FolderOpen, BookMarked } from 'lucide-react';
 import ThemeToggle from '../ui/ThemeToggle';
+import NotificationToggle from '../ui/NotificationToggle';
 import { APP_NAME } from '../../lib/constants';
 import { useCollegeMaterial } from '../../hooks/useCollegeMaterial';
 
@@ -90,6 +91,9 @@ export default function Header() {
               >
                 <FolderOpen size={17} className="sm:w-[18px] sm:h-[18px]" />
               </a>
+
+              {/* Notifications Toggle */}
+              <NotificationToggle />
 
               {/* Theme Toggle */}
               <ThemeToggle />

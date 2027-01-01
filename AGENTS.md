@@ -32,6 +32,7 @@ src/
 │   ├── api.js            # ALL data fetching — dual-mode (Supabase + demo fallback) with caching
 │   ├── constants.js      # Content types, statuses, app metadata, sort options, default material URL
 │   ├── demoData.js       # In-memory mock data & settings for demo mode
+│   ├── notifications.js  # Browser Notification, SW push & deadline reminder helpers
 │   └── fingerprint.js    # Client device fingerprinting (hardware & canvas hashing)
 ├── hooks/
 │   ├── usePosts.js       # usePosts(filters), useUpcomingDeadlines()
@@ -41,10 +42,11 @@ src/
 │   ├── useCalendar.js    # useCalendarPosts(year, month)
 │   ├── useArchivePosts.js# useArchivePosts(filters, sortBy) — archived post query & multi-sort
 │   ├── useCollegeMaterial.js# useCollegeMaterial() — reactive college study material URL state & sync
+│   ├── useNotifications.js# useNotifications() — push subscription, new-post & deadline alerts
 │   └── useAdmin.js       # useAdmin() — auth state + login/logout + 24h lockout (instant demo bypass)
 ├── components/
 │   ├── layout/           # Header, Footer
-│   ├── ui/               # Badge, SearchBar, FilterBar, ArchiveSortBar, ThemeToggle, Modal, LoadingState, ErrorState, EmptyState
+│   ├── ui/               # Badge, SearchBar, FilterBar, ArchiveSortBar, ThemeToggle, NotificationToggle, Modal, LoadingState, ErrorState, EmptyState
 │   ├── posts/            # PostCard, PostGrid, DeadlineBanner, PinnedSection, NoticesSection
 │   ├── notes/            # FolderCard, NoteCard — folder cards & gallery cards for externally-hosted study notes
 │   ├── calendar/         # CalendarGrid, CalendarWeekView, CalendarAgendaView, CalendarSidebar, CalendarControls
@@ -61,6 +63,7 @@ src/
 api/
 ├── admin.js              # Secure admin API (auth + 4-tier rate limit/Turnstile + CRUD)
 ├── calendar.js           # Public serverless calendar deadlines API (service-role query for published + archived)
+├── notifications.js      # Public serverless Web Push subscription API (VAPID config + subscribe/update/unsubscribe)
 ├── discord.js            # Discord interaction webhook
 └── cron/
     └── auto-archive.js   # Vercel Cron — daily auto-archive of expired posts (Hobby tier compliant)

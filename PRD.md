@@ -146,7 +146,7 @@ When filters or search are active, all sections collapse into a flat, chronologi
 ## 8. Out of Scope (v1)
 
 - User authentication for students (currently public read-only)
-- Push notifications / email alerts
+- Push notifications (supported) — email alerts out of scope
 - Comments or reactions on posts
 - Multi-batch / multi-tenant support (deploy a separate instance per batch if needed)
 - Analytics dashboard for admin

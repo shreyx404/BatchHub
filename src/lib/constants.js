@@ -73,3 +73,22 @@ export const SETTING_KEYS = {
   COLLEGE_MATERIAL_URL: 'college_material_url',
 };
 
+/* ── Push Notifications ── */
+export const NOTIFICATION_PREFS_KEY = 'batchhub_notification_prefs';
+export const NOTIFICATION_SEEN_POSTS_KEY = 'batchhub_notified_posts';
+export const NOTIFICATION_SEEN_DEADLINES_KEY = 'batchhub_notified_deadlines';
+
+export const DEADLINE_REMINDER_OPTIONS = [
+  { value: 6, label: '6 hours before' },
+  { value: 12, label: '12 hours before' },
+  { value: 24, label: '24 hours before' },
+  { value: 48, label: '48 hours before' },
+];
+
+export const DEFAULT_NOTIFICATION_PREFS = {
+  enabled: false,
+  newPosts: true,
+  deadlines: true,
+  deadlineHoursBefore: 24,
+};
+

@@ -83,6 +83,19 @@ function devApiPlugin() {
       server.middlewares.use('/api/cron/auto-archive', async (req, res) => {
         await handleServerless('/api/cron/auto-archive.js', req, res);
       });
+
+      // Notifications API
+      server.middlewares.use('/api/notifications', async (req, res) => {
+        if (req.method === 'OPTIONS') {
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+          res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+          res.statusCode = 204;
+          res.end();
+          return;
+        }
+        await handleServerless('/api/notifications.js', req, res);
+      });
     },
   };
 }

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const STATIC_CACHE = `batchhub-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `batchhub-runtime-${CACHE_VERSION}`;
 
@@ -140,4 +140,81 @@ self.addEventListener('fetch', (event) => {
       })
     );
   }
+});
+
+/* ── Push Notification Support ── */
+
+function resolveSafeNotificationUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '/';
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith('/')) return trimmed;
+  try {
+    const parsed = new URL(trimmed, self.location.origin);
+    if (parsed.origin === self.location.origin) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    // Fall through to safe default
+  }
+  return '/';
+}
+
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'BatchHub Update',
+    body: 'You have a new update on BatchHub.',
+    url: '/',
+    tag: 'batchhub-update',
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = {
+        title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : payload.title,
+        body: typeof parsed.body === 'string' ? parsed.body : payload.body,
+        url: resolveSafeNotificationUrl(parsed.url),
+        tag: typeof parsed.tag === 'string' && parsed.tag.trim() ? parsed.tag.trim() : payload.tag,
+        requireInteraction: Boolean(parsed.requireInteraction),
+      };
+    } catch {
+      const text = event.data.text();
+      if (text) payload.body = text;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/icon-192.png',
+      badge: '/favicon.png',
+      tag: payload.tag,
+      renotify: true,
+      requireInteraction: payload.requireInteraction || false,
+      data: { url: payload.url },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetPath = resolveSafeNotificationUrl(event.notification?.data?.url);
+  const targetUrl = new URL(targetPath, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          if ('navigate' in client && client.url !== targetUrl) {
+            return client.navigate(targetUrl).then((navigated) => (navigated || client).focus());
+          }
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
 });

@@ -182,6 +182,35 @@ CREATE POLICY "Service role full access notes" ON notes
   FOR ALL USING (auth.role() = 'service_role');
 
 -- ============================================================
+-- PUSH SUBSCRIPTIONS TABLE (Web Push Notifications)
+-- Stores browser push endpoints and student notification preferences
+-- ============================================================
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  endpoint              TEXT NOT NULL UNIQUE,
+  p256dh                TEXT NOT NULL,
+  auth                  TEXT NOT NULL,
+  notify_new_posts      BOOLEAN DEFAULT true,
+  notify_deadlines      BOOLEAN DEFAULT true,
+  deadline_hours_before INTEGER DEFAULT 24 CHECK (deadline_hours_before IN (6, 12, 24, 48)),
+  created_at            TIMESTAMPTZ DEFAULT now(),
+  updated_at            TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subs_new_posts ON push_subscriptions(notify_new_posts) WHERE notify_new_posts = true;
+CREATE INDEX IF NOT EXISTS idx_push_subs_deadlines ON push_subscriptions(notify_deadlines) WHERE notify_deadlines = true;
+
+DROP TRIGGER IF EXISTS trigger_push_subscriptions_updated_at ON push_subscriptions;
+CREATE TRIGGER trigger_push_subscriptions_updated_at
+  BEFORE UPDATE ON push_subscriptions FOR EACH ROW
+  EXECUTE FUNCTION update_updated_at();
+
+-- RLS: No public access — only service role can read/write subscriptions
+ALTER TABLE push_subscriptions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Service role full access push_subscriptions" ON push_subscriptions
+  FOR ALL USING (auth.role() = 'service_role');
+
+-- ============================================================
 -- REALTIME PUBLICATION (Optional — enables live feed updates)
 -- Uncomment and run in Supabase SQL Editor if not already enabled
 -- ============================================================
