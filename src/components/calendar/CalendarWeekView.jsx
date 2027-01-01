@@ -471,9 +471,9 @@ function WeekEventCard({ post, onClick }) {
       }}
     >
       {/* Top row: Subject & Time */}
-      <div className="flex items-center justify-between text-[8.5px] sm:text-[9px] font-mono gap-1 mb-1">
+      <div className="flex flex-wrap items-center justify-between text-[8.5px] sm:text-[9px] font-mono gap-x-1.5 gap-y-0.5 mb-1">
         <span
-          className={`truncate font-bold ${
+          className={`font-bold ${
             isUrgent
               ? 'text-red-600 dark:text-white'
               : isFaded
