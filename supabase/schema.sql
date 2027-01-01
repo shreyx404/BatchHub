@@ -33,7 +33,6 @@ CREATE TABLE IF NOT EXISTS posts (
   due_date    TIMESTAMPTZ,
   tags        TEXT[] DEFAULT '{}',
   links       JSONB DEFAULT '[]',
-  batch_id    TEXT DEFAULT 'default',
   created_by  TEXT DEFAULT 'admin',
   created_at  TIMESTAMPTZ DEFAULT now(),
   updated_at  TIMESTAMPTZ DEFAULT now()
@@ -63,7 +62,6 @@ CREATE INDEX IF NOT EXISTS idx_posts_publish_at ON posts(publish_at) WHERE publi
 CREATE INDEX IF NOT EXISTS idx_posts_status_due_date ON posts(status, due_date);
 CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_posts_is_pinned ON posts(is_pinned) WHERE is_pinned = true;
-CREATE INDEX IF NOT EXISTS idx_posts_batch ON posts(batch_id);
 CREATE INDEX IF NOT EXISTS idx_attachments_post ON attachments(post_id);
 
 -- Full-text search index on title and content

@@ -368,7 +368,6 @@ subjects (1) ──────────< (N) posts
                               │ due_date
                               │ tags[]
                               │ links (JSONB: [{label, url}])
-                              │ batch_id
                               │ created_by
                               │ created_at
                               │ updated_at (trigger)
@@ -408,7 +407,6 @@ admin_login_attempts (standalone log table)
 | `idx_posts_status_due_date` | `(status, due_date)` | B-tree | Combined status + deadline range queries |
 | `idx_posts_created_at` | `created_at DESC` | B-tree | Chronological ordering |
 | `idx_posts_is_pinned` | `is_pinned` (partial) | B-tree | Only pinned posts |
-| `idx_posts_batch` | `batch_id` | B-tree | Future multi-tenant |
 | `idx_attachments_post` | `post_id` | B-tree | Join performance |
 | `idx_posts_search` | `title + content` | GIN (tsvector) | Full-text search |
 | `idx_login_attempts_attempted_at` | `attempted_at DESC` | B-tree | Fast 24-hour rate-limit window checks |

@@ -148,7 +148,7 @@ When filters or search are active, all sections collapse into a flat, chronologi
 - User authentication for students (currently public read-only)
 - Push notifications / email alerts
 - Comments or reactions on posts
-- Multi-batch / multi-tenant support (schema has `batch_id` placeholder but not implemented)
+- Multi-batch / multi-tenant support (deploy a separate instance per batch if needed)
 - Analytics dashboard for admin
 - PWA / offline caching
 

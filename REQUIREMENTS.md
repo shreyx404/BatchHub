@@ -235,7 +235,6 @@
 | `due_date` | TIMESTAMPTZ | Optional deadline |
 | `tags` | TEXT[] | Array of strings |
 | `links` | JSONB | Array of `{label, url}` objects |
-| `batch_id` | TEXT | Default `'default'` (placeholder for multi-tenant) |
 | `created_by` | TEXT | Default `'admin'` |
 | `created_at` | TIMESTAMPTZ | Auto-set |
 | `updated_at` | TIMESTAMPTZ | Auto-updated via trigger |

@@ -210,6 +210,4 @@
 ## Future Tasks (Backlog)
 
 - [ ] **T-074** — Push notifications for new posts / approaching deadlines
-- [ ] **T-075** — Multi-batch support (use `batch_id` field, admin selects batch)
 - [ ] **T-078** — Email digest for weekly summaries
-- [ ] **T-079** — Comments / reactions on posts
