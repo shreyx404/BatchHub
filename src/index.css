@@ -119,6 +119,7 @@
   --shadow-card: none;
   --shadow-card-hover: none;
   --shadow-modal: 0 0 0 1px var(--color-border), 0 24px 64px rgba(0, 0, 0, 0.9);
+  --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.85);
 
   /* ── Transitions ── */
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
@@ -161,6 +162,7 @@
   --grain-opacity: 0.5;
 
   --shadow-modal: 0 0 0 1px var(--color-border), 0 24px 64px rgba(0, 0, 0, 0.9);
+  --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.85);
 
   --day-cell-other-bg: #020202;
   --day-cell-today-bg: #0a0a0e;
@@ -197,6 +199,7 @@
   --grain-opacity: 0.15;
 
   --shadow-modal: 0 0 0 1px var(--color-border), 0 20px 48px rgba(0, 0, 0, 0.08);
+  --shadow-popover: 0 12px 28px rgba(20, 20, 19, 0.12);
 
   --day-cell-other-bg: #FFFFFF;
   --day-cell-today-bg: #FFFFFF;
