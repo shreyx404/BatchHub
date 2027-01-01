@@ -1,16 +1,20 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Edit2, Trash2, Archive, ArchiveRestore, Eye, ArrowUpDown, Calendar, Clock, Pin, CheckSquare, Square, X, Download, FileText } from 'lucide-react';
+import { Edit2, Trash2, Archive, ArchiveRestore, Eye, ArrowUpDown, Calendar, Clock, Pin, CheckSquare, Square, X, Download, FileText, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import Badge from '../ui/Badge';
 import { LoadingSpinner } from '../ui/LoadingState';
 import EmptyState from '../ui/EmptyState';
 import Modal from '../ui/Modal';
+import SubjectSelectOptions from './SubjectSelectOptions';
+import { useSubjects } from '../../hooks/useSubjects';
+import { useActiveSemester } from '../../hooks/useActiveSemester';
 import { fetchAllPosts, peekAllPosts, updatePost, deletePost, bulkUpdatePosts, bulkDeletePosts } from '../../lib/api';
 import { exportPostsToCSV, exportPostsToPDF } from '../../lib/exportPosts';
 import { setCachedPost } from '../../lib/cache';
-import { POST_STATUSES } from '../../lib/constants';
+import { normalizeSemester, getSubjectSemesters } from '../../lib/semesters';
+import { POST_STATUSES, CONTENT_TYPE_LIST } from '../../lib/constants';
 
 const SORT_OPTIONS = [
   { key: 'due_date', label: 'Due Date', icon: Calendar },
@@ -20,10 +24,16 @@ const SORT_OPTIONS = [
 export default function PostTable() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { subjects } = useSubjects();
+  const { activeSemester } = useActiveSemester();
   const [posts, setPosts] = useState(() => peekAllPosts() || []);
   const [loading, setLoading] = useState(() => !peekAllPosts());
   const statusParam = searchParams.get('status');
   const [statusFilter, setStatusFilter] = useState(statusParam || 'published');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [semesterFilter, setSemesterFilter] = useState('all'); // 'all' | 'unassigned' | '<number>'
+  const [subjectFilter, setSubjectFilter] = useState(''); // '' | 'unassigned' | '<subjectId>'
+  const [typeFilter, setTypeFilter] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [archiveTarget, setArchiveTarget] = useState(null);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -84,10 +94,77 @@ export default function PostTable() {
     return counts;
   }, [posts]);
 
+  const availableSemesters = useMemo(() => {
+    const sems = getSubjectSemesters(subjects);
+    if (activeSemester && !sems.includes(activeSemester)) sems.unshift(activeSemester);
+    return [...new Set(sems)].sort((a, b) => b - a);
+  }, [subjects, activeSemester]);
+
+  const subjectById = useMemo(() => new Map(subjects.map((s) => [s.id, s])), [subjects]);
+
+  const filteredDropdownSubjects = useMemo(() => {
+    if (semesterFilter === 'all') return subjects;
+    if (semesterFilter === 'unassigned') return subjects.filter((s) => normalizeSemester(s.semester) === null);
+    const targetSem = Number(semesterFilter);
+    return subjects.filter((s) => normalizeSemester(s.semester) === targetSem);
+  }, [subjects, semesterFilter]);
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() || semesterFilter !== 'all' || subjectFilter || typeFilter
+  );
+
+  const handleSemesterFilterChange = (val) => {
+    setSemesterFilter(val);
+    if (subjectFilter && subjectFilter !== 'unassigned' && val !== 'all') {
+      const subj = subjectById.get(subjectFilter);
+      const subjSem = normalizeSemester(subj?.semester);
+      if (val === 'unassigned' ? subjSem !== null : subjSem !== Number(val)) {
+        setSubjectFilter('');
+      }
+    }
+  };
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSemesterFilter('all');
+    setSubjectFilter('');
+    setTypeFilter('');
+  };
+
   const sortedPosts = useMemo(() => {
-    const filtered = statusFilter === 'all'
-      ? posts
-      : posts.filter((p) => p.status === statusFilter);
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = posts.filter((p) => {
+      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+      if (typeFilter && p.type !== typeFilter) return false;
+
+      if (subjectFilter === 'unassigned') {
+        if (p.subject_id) return false;
+      } else if (subjectFilter && p.subject_id !== subjectFilter) {
+        return false;
+      }
+
+      if (semesterFilter !== 'all') {
+        const subj = p.subjects || (p.subject_id ? subjectById.get(p.subject_id) : null);
+        const subjSem = normalizeSemester(subj?.semester);
+        if (semesterFilter === 'unassigned') {
+          if (subjSem !== null) return false;
+        } else if (subjSem !== Number(semesterFilter)) {
+          return false;
+        }
+      }
+
+      if (q) {
+        const subj = p.subjects || (p.subject_id ? subjectById.get(p.subject_id) : null);
+        const matches =
+          p.title?.toLowerCase().includes(q) ||
+          p.content?.toLowerCase().includes(q) ||
+          subj?.name?.toLowerCase().includes(q) ||
+          subj?.code?.toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+
+      return true;
+    });
 
     return [...filtered].sort((a, b) => {
       if (sortBy === 'due_date') {
@@ -107,7 +184,7 @@ export default function PostTable() {
       const diff = new Date(a.created_at || 0) - new Date(b.created_at || 0);
       return sortDirection === 'asc' ? diff : -diff;
     });
-  }, [posts, statusFilter, sortBy, sortDirection]);
+  }, [posts, statusFilter, typeFilter, subjectFilter, semesterFilter, searchQuery, subjectById, sortBy, sortDirection]);
 
   const confirmArchive = async () => {
     if (!archiveTarget) return;
@@ -165,10 +242,10 @@ export default function PostTable() {
     setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
   };
 
-  // Clear selection when status filter changes
+  // Clear selection when any filter changes
   useEffect(() => {
     setSelectedIds(new Set());
-  }, [statusFilter]);
+  }, [statusFilter, searchQuery, semesterFilter, subjectFilter, typeFilter]);
 
   const visibleIds = useMemo(() => sortedPosts.map((p) => p.id), [sortedPosts]);
   const allVisibleSelected =
@@ -303,6 +380,89 @@ export default function PostTable() {
         </div>
       </div>
 
+      {/* Search & Facet Filters */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-12 gap-2">
+        <div className="relative sm:col-span-3 lg:col-span-5">
+          <Search
+            size={14}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)] pointer-events-none"
+          />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search posts by title, content, or subject..."
+            aria-label="Search posts"
+            className="input-field h-10 !pl-9 !pr-8 text-xs sm:text-sm bg-[var(--color-surface)]"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)] hover:text-[var(--color-text)] p-1"
+            >
+              <X size={13} />
+            </button>
+          )}
+        </div>
+
+        <select
+          aria-label="Filter by semester"
+          value={semesterFilter}
+          onChange={(e) => handleSemesterFilterChange(e.target.value)}
+          className="input-field h-10 lg:col-span-2 text-xs bg-[var(--color-surface)]"
+        >
+          <option value="all">All Semesters</option>
+          {availableSemesters.map((sem) => (
+            <option key={sem} value={String(sem)}>
+              Sem {sem}{activeSemester === sem ? ' (Active)' : ''}
+            </option>
+          ))}
+          <option value="unassigned">Unassigned</option>
+        </select>
+
+        <select
+          aria-label="Filter by subject"
+          value={subjectFilter}
+          onChange={(e) => setSubjectFilter(e.target.value)}
+          className="input-field h-10 lg:col-span-3 text-xs bg-[var(--color-surface)]"
+        >
+          <option value="">All Subjects</option>
+          <option value="unassigned">General / No Subject</option>
+          <SubjectSelectOptions subjects={filteredDropdownSubjects} activeSemester={activeSemester} />
+        </select>
+
+        <select
+          aria-label="Filter by type"
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className="input-field h-10 lg:col-span-2 text-xs bg-[var(--color-surface)]"
+        >
+          <option value="">All Types</option>
+          {CONTENT_TYPE_LIST.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {hasActiveFilters && (
+        <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--color-text-muted)]">
+          <span>
+            Showing {sortedPosts.length} matching {sortedPosts.length === 1 ? 'post' : 'posts'}
+          </span>
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="text-[var(--color-amber)] hover:underline uppercase tracking-[0.04em]"
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+
       {/* Sort controls */}
       <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
         <span className="text-[10px] uppercase tracking-[0.05em] font-medium text-[var(--color-text-dim)] mr-0.5">
@@ -426,7 +586,21 @@ export default function PostTable() {
       )}
 
       {sortedPosts.length === 0 ? (
-        <EmptyState title="No posts" description="No posts match the selected filter." />
+        <EmptyState
+          title="No posts"
+          description="No posts match the selected filter."
+          action={
+            hasActiveFilters ? (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="px-4 py-2 min-h-[40px] border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-border-light)] text-[11px] font-mono uppercase tracking-[0.06em] text-[var(--color-text)] transition-colors"
+              >
+                Clear filters
+              </button>
+            ) : null
+          }
+        />
       ) : (
         <div className="space-y-2.5">
           {sortedPosts.map((post) => {
@@ -458,6 +632,11 @@ export default function PostTable() {
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                   <Badge type={post.type} />
                   {post.subjects && <Badge subject={post.subjects} />}
+                  {post.subjects?.semester && (
+                    <span className="text-[9px] font-mono uppercase tracking-[0.06em] px-1.5 py-0.5 border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text-muted)]">
+                      Sem {post.subjects.semester}
+                    </span>
+                  )}
                   <span
                     className="text-[10px] font-medium px-1.5 py-0.5"
                     style={{

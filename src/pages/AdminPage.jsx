@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Routes, Route, useNavigate, useParams } from 'react-router-dom';
-import { Menu, FileText, BookOpen, Plus, TrendingUp, Eye, Archive, FolderOpen } from 'lucide-react';
+import { Routes, Route, useNavigate, useParams, Link } from 'react-router-dom';
+import { Menu, FileText, BookOpen, Plus, TrendingUp, Eye, Archive, FolderOpen, Layers, AlertTriangle } from 'lucide-react';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import AdminLogin from '../components/admin/AdminLogin';
 import AdminSidebar from '../components/admin/AdminSidebar';
@@ -28,6 +28,8 @@ import {
 } from '../lib/api';
 import { subscribeCache } from '../lib/cache';
 import { useSubjects } from '../hooks/useSubjects';
+import { useActiveSemester } from '../hooks/useActiveSemester';
+import { isSubjectVisibleInSemester } from '../lib/semesters';
 
 export default function AdminPage() {
   const { isAuthenticated, login, logout } = useAdmin();
@@ -98,7 +100,13 @@ function AdminDashboard() {
   const forceRefreshRef = useRef(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const { subjects } = useSubjects();
+  const { activeSemester } = useActiveSemester();
   const navigate = useNavigate();
+
+  const visibleSubjectCount = useMemo(
+    () => subjects.filter((s) => isSubjectVisibleInSemester(s, activeSemester)).length,
+    [subjects, activeSemester]
+  );
 
   const refetch = useCallback(() => {
     forceRefreshRef.current = true;
@@ -242,7 +250,10 @@ function AdminDashboard() {
       to: '/admin/posts?status=archived',
     },
     {
-      label: 'Subjects', value: subjects.length, icon: BookOpen,
+      label: 'Subjects',
+      value: subjects.length,
+      sublabel: activeSemester ? `${visibleSubjectCount} on Home (Sem ${activeSemester})` : 'Across all semesters',
+      icon: BookOpen,
       color: '#3b82f6', bg: '#3b82f6',
       to: '/admin/subjects',
     },
@@ -250,11 +261,27 @@ function AdminDashboard() {
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg sm:text-xl font-display font-medium text-[var(--color-text)] tracking-[-0.01em]">Dashboard</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <h2 className="text-lg sm:text-xl font-display font-medium text-[var(--color-text)] tracking-[-0.01em]">Dashboard</h2>
+          <Link
+            to="/admin/settings"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[28px] text-[10px] font-mono uppercase tracking-[0.05em] border transition-colors ${
+              activeSemester && visibleSubjectCount === 0
+                ? 'border-[var(--color-amber)]/50 bg-[var(--color-amber-dim)] text-[var(--color-amber)]'
+                : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-[var(--color-border-light)] hover:text-[var(--color-text)]'
+            }`}
+            title="Change active semester in Settings"
+          >
+            <Layers size={11} />
+            {activeSemester
+              ? `Active: Sem ${activeSemester} · ${visibleSubjectCount} subject${visibleSubjectCount === 1 ? '' : 's'}`
+              : 'All Semesters Active'}
+          </Link>
+        </div>
         <button
           onClick={() => navigate('/admin/create')}
-          className="btn-primary flex items-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[38px] active:scale-[0.98] text-[var(--text-xs)] sm:text-[var(--text-sm)] font-medium transition-all tracking-[0.005em]"
+          className="btn-primary flex items-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[38px] active:scale-[0.98] text-[length:var(--text-xs)] sm:text-[length:var(--text-sm)] font-medium transition-all tracking-[0.005em]"
         >
           <Plus size={14} />
           New Post
@@ -262,7 +289,7 @@ function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 stagger-children">
-        {cards.map(({ label, value, icon: Icon, color, bg, to }) => (
+        {cards.map(({ label, value, sublabel, icon: Icon, color, bg, to }) => (
           <div
             key={label}
             onClick={() => to && navigate(to)}
@@ -276,6 +303,9 @@ function AdminDashboard() {
             </div>
             <p className="text-xl sm:text-2xl font-display font-semibold text-[var(--color-text)] tracking-[-0.02em]">{value}</p>
             <p className="text-[9.5px] sm:text-[10px] text-[var(--color-text-muted)] group-hover:text-[var(--color-text)] mt-0.5 tracking-[0.03em] uppercase font-medium transition-colors">{label}</p>
+            {sublabel && (
+              <p className="text-[9px] font-mono text-[var(--color-text-dim)] mt-0.5 truncate">{sublabel}</p>
+            )}
           </div>
         ))}
       </div>
@@ -306,14 +336,25 @@ function AdminDashboard() {
       {/* ── Student View Preview ── */}
       <div className="border border-[var(--color-border)] bg-[var(--color-bg)] overflow-hidden">
         {/* Header */}
-        <div className="flex items-center gap-2 px-5 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-          <Eye size={14} className="text-[var(--color-accent)]" />
-          <span className="text-[10px] font-medium text-[var(--color-text)] tracking-[0.08em] uppercase">
-            Student View
-          </span>
-          <span className="text-[10px] font-light text-[var(--color-text-dim)] tracking-[0.01em]">
-            — What students see on the homepage
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Eye size={14} className="text-[var(--color-accent)]" />
+            <span className="text-[10px] font-medium text-[var(--color-text)] tracking-[0.08em] uppercase">
+              Student View
+            </span>
+            <span className="text-[10px] font-light text-[var(--color-text-dim)] tracking-[0.01em]">
+              — What students see on the homepage
+            </span>
+          </div>
+          {activeSemester && visibleSubjectCount === 0 && (
+            <Link
+              to="/admin/subjects"
+              className="inline-flex items-center gap-1.5 text-[10px] font-mono text-[var(--color-amber)] hover:underline"
+            >
+              <AlertTriangle size={12} />
+              <span>Subject filter bar hidden (0 subjects in Sem {activeSemester})</span>
+            </Link>
+          )}
         </div>
 
         {/* Feed content */}

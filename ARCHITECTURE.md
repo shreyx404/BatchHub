@@ -253,15 +253,15 @@ Response → UI updates immediately in active folder and updates folder counter 
     │   ├── <AdminLogin>           // Password gate (Turnstile protected, back navigation link to home "/")
     │   ├── <AdminSidebar>         // Navigation sidebar (Dashboard, Create, Posts, Subjects, Calendar, Settings)
     │   └── Nested routes:
-    │       ├── <AdminDashboard>   // "/admin" — Stats + quick actions + live Student View feed preview
-    │       ├── <PostForm>         // "/admin/create" — New post
+    │       ├── <AdminDashboard>   // "/admin" — Active-semester chip + stats (active subject count) + quick actions + Student View preview
+    │       ├── <PostForm>         // "/admin/create" — New post (semester-grouped subject <optgroup> + non-active semester warning)
     │       ├── <EditPostWrapper>  // "/admin/edit/:id" — Edit post
     │       │   └── <PostForm>
-    │       ├── <PostTable>        // "/admin/posts" — All posts list (status filter, created/due date sort)
-    │       ├── <SubjectManager>   // "/admin/subjects" — CRUD subjects
+    │       ├── <PostTable>        // "/admin/posts" — All posts list (status tabs + search/semester/subject/type filters + Sem badges + sort/export)
+    │       ├── <SubjectManager>   // "/admin/subjects" — Semester-grouped CRUD subjects, filter chips, Home visibility badges, post/note counts
     │       ├── <AdminCalendar>    // "/admin/calendar" — Dedicated calendar view in admin (Month/Week/Agenda)
-    │       ├── <NotesManager>     // "/admin/notes" — Subject folders overview, contextual note creation, title sorting & notes CRUD
-    │       └── <SettingsManager>  // "/admin/settings" — Configure global links (College Study Material Google Drive URL)
+    │       ├── <NotesManager>     // "/admin/notes" — Semester-filtered subject folders, <optgroup> subject selector, contextual CRUD & search
+    │       └── <SettingsManager>  // "/admin/settings" — Active Semester (with live student-visibility impact preview) & College Material URL
     │
     └── <NotFoundPage> (Lazy)      // "*" — 404
 ```

@@ -1,8 +1,12 @@
-import { useState, useEffect } from 'react';
-import { ExternalLink, RotateCcw, Check, Save, FolderOpen, AlertCircle, Layers } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { ExternalLink, RotateCcw, Check, Save, FolderOpen, AlertCircle, Layers, AlertTriangle, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCollegeMaterial } from '../../hooks/useCollegeMaterial';
 import { useActiveSemester } from '../../hooks/useActiveSemester';
+import { useSubjects } from '../../hooks/useSubjects';
+import { fetchAllPosts, peekAllPosts } from '../../lib/api';
+import { getSemesterImpact } from '../../lib/semesters';
 import { DEFAULT_COLLEGE_MATERIAL_URL, SEMESTER_OPTIONS } from '../../lib/constants';
 import { LoadingSpinner } from '../ui/LoadingState';
 
@@ -17,14 +21,39 @@ function isValidUrl(string) {
 }
 
 export default function SettingsManager() {
-  const { materialUrl, loading, updateUrl, refetch } = useCollegeMaterial();
+  const { materialUrl, loading, updateUrl } = useCollegeMaterial();
   const { activeSemester, updateSemester } = useActiveSemester();
+  const { subjects, loading: subjectsLoading } = useSubjects();
+  const [allPosts, setAllPosts] = useState(() => peekAllPosts() || []);
+  const [postsLoading, setPostsLoading] = useState(() => !peekAllPosts());
   const [urlInput, setUrlInput] = useState(materialUrl || DEFAULT_COLLEGE_MATERIAL_URL);
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [semesterInput, setSemesterInput] = useState(activeSemester ? String(activeSemester) : '');
   const [savingSemester, setSavingSemester] = useState(false);
   const [savedSemester, setSavedSemester] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAllPosts()
+      .then((data) => {
+        if (!cancelled) setAllPosts(data || []);
+      })
+      .catch(() => {
+        // Impact preview degrades gracefully without blocking settings
+      })
+      .finally(() => {
+        if (!cancelled) setPostsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const semesterImpact = useMemo(
+    () => getSemesterImpact(semesterInput ? Number(semesterInput) : null, subjects, allPosts),
+    [semesterInput, subjects, allPosts]
+  );
 
   // Sync state if initial fetch completes after mount
   useEffect(() => {
@@ -160,7 +189,7 @@ export default function SettingsManager() {
           <button
             type="submit"
             disabled={savingSemester || !isSemesterChanged}
-            className={`inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] text-[var(--text-xs)] sm:text-[var(--text-sm)] font-medium transition-all shrink-0 ${
+            className={`inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] text-[length:var(--text-xs)] sm:text-[length:var(--text-sm)] font-medium transition-all shrink-0 ${
               savedSemester
                 ? 'bg-emerald-600 text-white'
                 : isSemesterChanged
@@ -186,6 +215,81 @@ export default function SettingsManager() {
             )}
           </button>
         </form>
+
+        {/* Impact Preview */}
+        {!subjectsLoading && (
+          <div className="pt-4 border-t border-[var(--color-border)] space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--color-text-dim)]">
+                {isSemesterChanged ? 'Preview of Selected Semester' : 'Current Student Visibility'}
+              </span>
+              <div className="flex items-center gap-3 text-[11px] font-mono">
+                <span className="text-[var(--color-text-muted)]">
+                  {semesterImpact.visibleSubjects.length} subject{semesterImpact.visibleSubjects.length === 1 ? '' : 's'} shown on Home
+                </span>
+                {semesterImpact.hiddenSubjects.length > 0 && (
+                  <span className="text-[var(--color-text-dim)]">
+                    · {semesterImpact.hiddenSubjects.length} hidden
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {semesterImpact.visibleSubjects.length === 0 && (
+              <div className="p-3 bg-[var(--color-amber-dim)] border border-[var(--color-amber)]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-start gap-2 text-xs text-[var(--color-text)] leading-relaxed">
+                  <AlertTriangle size={14} className="text-[var(--color-amber)] shrink-0 mt-0.5" />
+                  <span>
+                    {semesterInput
+                      ? `Semester ${semesterInput} has 0 subjects assigned — the subject filter bar on student Home will be hidden until you add subjects for Semester ${semesterInput}.`
+                      : 'No subjects exist yet — the subject filter bar on student Home is hidden.'}
+                  </span>
+                </div>
+                <Link
+                  to="/admin/subjects"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] text-[11px] font-mono uppercase tracking-[0.04em] border border-[var(--color-amber)]/50 text-[var(--color-amber)] hover:bg-[var(--color-amber)]/10 transition-colors shrink-0 self-start sm:self-center"
+                >
+                  Manage Subjects
+                  <ArrowRight size={12} />
+                </Link>
+              </div>
+            )}
+
+            {!postsLoading && semesterImpact.activePostsOtherSemester > 0 && (
+              <div className="p-3 bg-[var(--color-surface-2)]/70 border border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+                  <strong className="text-[var(--color-text)] font-medium">
+                    {semesterImpact.activePostsOtherSemester} published post{semesterImpact.activePostsOtherSemester === 1 ? '' : 's'}
+                  </strong>{' '}
+                  {semesterImpact.activePostsOtherSemester === 1 ? 'belongs' : 'belong'} to a different semester than Semester {semesterInput}. Archive them when starting a new term.
+                </p>
+                <Link
+                  to="/admin/posts?status=published"
+                  className="inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-[0.04em] text-[var(--color-amber)] hover:underline shrink-0 self-start sm:self-center"
+                >
+                  Review Posts
+                  <ArrowRight size={12} />
+                </Link>
+              </div>
+            )}
+
+            {semesterImpact.visibleSubjects.length > 0 && (postsLoading || semesterImpact.activePostsOtherSemester === 0) && (
+              <div className="text-xs text-[var(--color-text-muted)] flex flex-wrap gap-x-4 gap-y-1">
+                <span>
+                  Home filter chips:{' '}
+                  <strong className="text-[var(--color-text)] font-medium">
+                    {semesterImpact.visibleSubjects.map((s) => s.code || s.name).join(', ')}
+                  </strong>
+                </span>
+                {!postsLoading && (
+                  <span>
+                    Published posts: <strong className="text-[var(--color-text)] font-medium">{semesterImpact.activePostsTotal}</strong>
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* College Material Section */}

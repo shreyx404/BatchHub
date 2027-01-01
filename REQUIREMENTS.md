@@ -99,9 +99,9 @@
 
 | ID | Requirement | Priority | Status |
 |----|-------------|----------|--------|
-| FR-039 | Create subjects with name, code, hex color, and optional semester (`1–12`) | P0 | ✅ Implemented |
+| FR-039 | Create subjects with name, code, hex color, and optional semester (`1–12`), defaulting to the active semester in Admin with semester filter chips, grouping, `On Home` / `Hidden on Home` indicators, and live post/note counts | P0 | ✅ Implemented |
 | FR-040 | Edit existing subjects | P0 | ✅ Implemented |
-| FR-041 | Delete subjects (associated posts get `subject_id = NULL` via `ON DELETE SET NULL`) | P0 | ✅ Implemented |
+| FR-041 | Delete subjects (associated posts and notes get `subject_id = NULL` via `ON DELETE SET NULL`, warned with exact counts) | P0 | ✅ Implemented |
 
 ### 1.6a App Settings & System Configuration (Admin)
 
@@ -109,7 +109,7 @@
 |----|-------------|----------|--------|
 | FR-041n | Dedicated Admin Settings section at `/admin/settings` accessible from sidebar navigation and dashboard quick actions to manage global batch configurations | P0 | ✅ Implemented |
 | FR-041o | Allow administrators to view, test ("Test Link"), reset to default, and update the College Study Material URL with strict HTTP/HTTPS validation and real-time cross-component synchronization | P0 | ✅ Implemented |
-| FR-041p | Allow administrators to configure the global **Active Semester** (`app_settings.active_semester`) in `/admin/settings` to scope Home & Calendar filters to the active term while preserving past semesters in Archive & Notes | P0 | ✅ Implemented |
+| FR-041p | Allow administrators to configure the global **Active Semester** (`app_settings.active_semester`) in `/admin/settings` with a live student-visibility impact preview (subjects shown/hidden on Home, other-semester published posts, and 0-subject warnings), while syncing multi-semester filtering, `<optgroup>` selectors, and `Sem X` badges across `SubjectManager`, `PostForm`, `PostTable`, `NotesManager`, and `AdminPage` | P0 | ✅ Implemented |
 | FR-041q | Validate post UUID format client-side in `usePost.js` before querying Supabase, rendering a clean 404 screen for invalid/missing IDs without exposing raw database errors | P0 | ✅ Implemented |
 | FR-041r | Provide compact floating mobile navigation popup (`< sm`) anchored under the menu trigger with uniform `≥40×40px` touch targets for Bell, Theme, and Menu controls, dynamic route `<title>` updates, and WCAG AA footer contrast in both themes | P1 | ✅ Implemented |
 

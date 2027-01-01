@@ -9,7 +9,10 @@ import Modal from '../ui/Modal';
 import { LoadingSpinner } from '../ui/LoadingState';
 import EmptyState from '../ui/EmptyState';
 import { useSubjects } from '../../hooks/useSubjects';
+import { useActiveSemester } from '../../hooks/useActiveSemester';
 import { fetchAllNotes, peekAllNotes, createNote, updateNote, deleteNote } from '../../lib/api';
+import { normalizeSemester, getSubjectSemesters } from '../../lib/semesters';
+import SubjectSelectOptions from './SubjectSelectOptions';
 
 export default function NotesManager() {
   const [notes, setNotes] = useState(() => peekAllNotes() || []);
@@ -25,6 +28,34 @@ export default function NotesManager() {
   const selectedSubjectId = searchParams.get('subject') || null;
 
   const { subjects, loading: subjectsLoading } = useSubjects();
+  const { activeSemester } = useActiveSemester();
+
+  const [selectedSemester, setSelectedSemester] = useState(null); // null = all, 'unassigned', or number
+  const [semesterInitialized, setSemesterInitialized] = useState(false);
+
+  const availableSemesters = useMemo(() => getSubjectSemesters(subjects), [subjects]);
+
+  const hasUnassignedSubjects = useMemo(
+    () => subjects.some((s) => normalizeSemester(s.semester) === null),
+    [subjects]
+  );
+
+  // Default Admin Notes folder view to activeSemester if it has subjects (matches student /notes)
+  useEffect(() => {
+    if (semesterInitialized || !activeSemester || availableSemesters.length === 0) return;
+    if (availableSemesters.includes(activeSemester)) {
+      setSelectedSemester(activeSemester);
+    }
+    setSemesterInitialized(true);
+  }, [activeSemester, availableSemesters, semesterInitialized]);
+
+  const visibleSubjects = useMemo(() => {
+    if (selectedSemester === null) return subjects;
+    if (selectedSemester === 'unassigned') {
+      return subjects.filter((s) => normalizeSemester(s.semester) === null);
+    }
+    return subjects.filter((s) => normalizeSemester(s.semester) === selectedSemester);
+  }, [subjects, selectedSemester]);
 
   useEffect(() => {
     let cancelled = false;
@@ -235,7 +266,7 @@ export default function NotesManager() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search notes across all subjects..."
-                  className="input-field pl-9 pr-9 min-h-[40px] text-sm"
+                  className="input-field !pl-9 !pr-9 min-h-[40px] text-sm"
                   autoFocus
                 />
                 <button
@@ -319,10 +350,15 @@ export default function NotesManager() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 mt-1">
+                <div className="flex items-center gap-2 mt-1 flex-wrap">
                   {activeSubject?.code && (
                     <span className="text-[10px] font-mono tracking-[0.05em] uppercase text-[var(--color-text-dim)] bg-[var(--color-surface-2)] border border-[var(--color-border)] px-1.5 py-0.5">
                       {activeSubject.code}
+                    </span>
+                  )}
+                  {activeSubject?.semester && (
+                    <span className="text-[10px] font-mono tracking-[0.05em] uppercase text-[var(--color-text-muted)] bg-[var(--color-surface-2)] border border-[var(--color-border-light)] px-1.5 py-0.5">
+                      Sem {activeSubject.semester}
                     </span>
                   )}
                   <span className="text-xs text-[var(--color-text-muted)] font-light">
@@ -420,25 +456,72 @@ export default function NotesManager() {
           </div>
 
           {/* Quick Search */}
-          <div className="relative max-w-md">
-            <Search
-              size={15}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)]"
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Quick search across all notes..."
-              className="input-field pl-9 pr-4 min-h-[40px] text-sm"
-            />
+          <div className="space-y-3">
+            <div className="relative max-w-md">
+              <Search
+                size={15}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)]"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Quick search across all notes..."
+                className="input-field !pl-9 !pr-4 min-h-[40px] text-sm"
+              />
+            </div>
+
+            {(availableSemesters.length > 0 || hasUnassignedSubjects) && (
+              <div className="flex items-center gap-1.5 overflow-x-auto touch-scroll pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedSemester(null)}
+                  className={`px-3 py-1.5 min-h-[34px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 whitespace-nowrap ${
+                    selectedSemester === null
+                      ? 'badge-inverse font-semibold border-[var(--color-text)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
+                  }`}
+                >
+                  All Semesters
+                </button>
+                {availableSemesters.map((sem) => (
+                  <button
+                    key={sem}
+                    type="button"
+                    onClick={() => setSelectedSemester(sem)}
+                    className={`px-3 py-1.5 min-h-[34px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 whitespace-nowrap ${
+                      selectedSemester === sem
+                        ? 'badge-inverse font-semibold border-[var(--color-text)]'
+                        : activeSemester === sem
+                        ? 'border-[var(--color-amber)]/50 bg-[var(--color-amber-dim)] text-[var(--color-amber)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
+                    }`}
+                  >
+                    Sem {sem}{activeSemester === sem ? ' · Active' : ''}
+                  </button>
+                ))}
+                {hasUnassignedSubjects && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSemester('unassigned')}
+                    className={`px-3 py-1.5 min-h-[34px] text-[10px] font-mono uppercase tracking-[0.06em] border transition-colors shrink-0 whitespace-nowrap ${
+                      selectedSemester === 'unassigned'
+                        ? 'badge-inverse font-semibold border-[var(--color-text)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-light)]'
+                    }`}
+                  >
+                    Unassigned
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Folders Grid */}
           <div className="space-y-3">
             <div className="section-divider !mb-4">
               <span>
-                Subject Folders · {subjects.length} {subjects.length === 1 ? 'Folder' : 'Folders'}
+                Subject Folders · {visibleSubjects.length} {visibleSubjects.length === 1 ? 'Folder' : 'Folders'}
               </span>
             </div>
 
@@ -446,15 +529,19 @@ export default function NotesManager() {
               <div className="py-12 flex justify-center">
                 <LoadingSpinner />
               </div>
-            ) : subjects.length === 0 ? (
+            ) : visibleSubjects.length === 0 ? (
               <EmptyState
                 icon={BookMarked}
-                title="No subjects found"
-                description="Create subjects in the Subjects tab to organize your notes gallery."
+                title={selectedSemester !== null ? 'No folders in this semester' : 'No subjects found'}
+                description={
+                  selectedSemester !== null
+                    ? 'Switch to All Semesters or assign subjects to this semester in Subjects.'
+                    : 'Create subjects in the Subjects tab to organize your notes gallery.'
+                }
               />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {subjects.map((subject) => {
+                {visibleSubjects.map((subject) => {
                   const count = notesCountBySubject[subject.id] || 0;
                   const subjectColor = subject.color || 'var(--color-amber)';
 
@@ -497,9 +584,16 @@ export default function NotesManager() {
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <h3 className="text-sm sm:text-base font-display font-semibold text-[var(--color-text)] tracking-[-0.01em] leading-snug truncate">
-                            {subject.name}
-                          </h3>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="text-sm sm:text-base font-display font-semibold text-[var(--color-text)] tracking-[-0.01em] leading-snug truncate">
+                              {subject.name}
+                            </h3>
+                            {subject.semester && (
+                              <span className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-[0.06em] border border-[var(--color-border-light)] bg-[var(--color-surface-2)] text-[var(--color-text-muted)] shrink-0">
+                                Sem {subject.semester}
+                              </span>
+                            )}
+                          </div>
                           <div className="flex items-center gap-2 mt-1">
                             {subject.code && (
                               <span className="text-[10px] font-mono tracking-[0.04em] text-[var(--color-text-dim)] uppercase">
@@ -538,7 +632,7 @@ export default function NotesManager() {
                 })}
 
                 {/* Uncategorized Folder (if any notes exist without subject) */}
-                {uncategorizedNotes.length > 0 && (
+                {uncategorizedNotes.length > 0 && (selectedSemester === null || selectedSemester === 'unassigned') && (
                   <div
                     className="group relative flex items-stretch border-l border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)]/50 transition-all duration-300 hover:-translate-y-0.5 hover:translate-x-0.5"
                   >
@@ -618,11 +712,7 @@ export default function NotesManager() {
               className="input-field min-h-[42px]"
             >
               <option value="">None / Uncategorized</option>
-              {subjects.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} {s.code ? `(${s.code})` : ''}
-                </option>
-              ))}
+              <SubjectSelectOptions subjects={subjects} activeSemester={activeSemester} />
             </select>
             <p className="text-[10px] text-[var(--color-text-dim)] mt-1">
               Select which subject folder this note belongs to.
@@ -777,6 +867,7 @@ function NoteRowItem({ note, onEdit, onDelete }) {
           {note.subjects && (
             <span className="text-[10px] font-mono text-[var(--color-text-dim)] tracking-[0.04em] uppercase">
               {note.subjects.code || note.subjects.name}
+              {note.subjects.semester ? ` · Sem ${note.subjects.semester}` : ''}
             </span>
           )}
           {note.subtitle && (

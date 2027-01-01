@@ -31,14 +31,13 @@ BatchHub is a modern, mobile-first web app that serves as a centralized academic
 
 ### Admin (BR)
 - 🔐 Password-protected admin dashboard backed by a secure Serverless API (with "← Back to BatchHub" escape navigation in the top-left corner of the login screen)
-- ⚙️ **App Settings & Active Semester Manager:** Dedicated `/admin/settings` management view to switch the global **Active Semester** in one click, and configure, test, reset, and update the College Study Material URL with instant real-time sync across all mounted headers
-- 📝 **Admin Notes Manager (Subject Folders):** Manage study notes via an intuitive subject folder interface where admins navigate by folders and create notes directly inside subject folders with pre-selected subjects
-- 👁️ Live "Student View" preview embedded directly inside the Admin Dashboard overview
+- ⚙️ **App Settings & Active Semester Manager:** Dedicated `/admin/settings` management view to switch the global **Active Semester** with a live student-visibility impact preview (visible/hidden subjects, other-semester published posts, and 0-subject warnings), and configure, test, reset, and update the College Study Material URL with instant real-time sync across all mounted headers
+- 📝 **Admin Notes Manager (Subject Folders):** Manage study notes via semester-filtered subject folders (defaulting to the active semester when populated) with `Sem X` badges, semester-grouped subject selectors, and contextual note creation inside folders
+- 👁️ Live "Student View" preview embedded directly inside the Admin Dashboard overview with active-semester status chip and hidden-filter warning
 - 🗓️ Integrated multi-mode Admin Calendar view (`/admin/calendar`) with status filters (All, Upcoming, Past Due, Archived, Drafts), quick New Deadline action, and direct edit shortcuts
-- ✏️ Create, edit, publish, archive, and 1-click restore posts with timezone-safe date picking
-- 📊 Manage all posts with status filters (Published, Drafts, Archived), deep-linking stats cards, and Created Date / Due Date sorting (with no-deadline post priority)
-- 📘 Manage assignments, labs, notices, deadlines, resources
-- 📚 Manage subjects with color coding
+- ✏️ Create, edit, publish, archive, and 1-click restore posts with timezone-safe date picking, semester-grouped subject `<optgroup>` selector, and past-semester warnings
+- 📊 Manage all posts with status tabs (Published, Drafts, Archived), search + semester + subject + type filters, `Sem X` row badges, deep-linking stats cards, and Created Date / Due Date sorting (with no-deadline post priority)
+- 📚 Manage subjects with semester filter chips, grouping, `On Home` / `Hidden on Home` indicators, live post/note counts, and color coding
 - 🔗 Add and rearrange labeled resource links & attachments (drag-and-drop handles & Move Up/Down buttons)
 - ⏱️ Configure pin duration presets (Indefinite, Until Due Date, 24 Hours, 3 Days, 1 Week, 2 Weeks, Custom Date) with dynamic unpinning
 - 🤖 Discord Bot Integration: Use slash commands to post instantly from Discord

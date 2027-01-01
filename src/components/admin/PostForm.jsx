@@ -1,12 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Save, Plus, X, Link as LinkIcon, Eye, EyeOff, ChevronUp, ChevronDown, GripVertical, Pin, Clock } from 'lucide-react';
+import { Save, Plus, X, Link as LinkIcon, Eye, EyeOff, ChevronUp, ChevronDown, GripVertical, Pin, Clock, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
 import toast from 'react-hot-toast';
 import { CONTENT_TYPE_LIST } from '../../lib/constants';
 import { useSubjects } from '../../hooks/useSubjects';
+import { useActiveSemester } from '../../hooks/useActiveSemester';
 import { createPost, updatePost } from '../../lib/api';
+import { normalizeSemester } from '../../lib/semesters';
+import SubjectSelectOptions from './SubjectSelectOptions';
 
 function toLocalISOString(date) {
   if (!date) return '';
@@ -87,6 +90,7 @@ function formatPinHelper(duration, customDate, dueDate) {
 export default function PostForm({ existingPost, onSaved }) {
   const navigate = useNavigate();
   const { subjects } = useSubjects();
+  const { activeSemester } = useActiveSemester();
   const [saving, setSaving] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
 
@@ -341,12 +345,22 @@ export default function PostForm({ existingPost, onSaved }) {
             className="input-field"
           >
             <option value="">None</option>
-            {subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.code ? `${s.code} — ` : ''}{s.name}
-              </option>
-            ))}
+            <SubjectSelectOptions subjects={subjects} activeSemester={activeSemester} />
           </select>
+          {(() => {
+            if (!activeSemester || !form.subject_id) return null;
+            const chosen = subjects.find((s) => s.id === form.subject_id);
+            const chosenSem = normalizeSemester(chosen?.semester);
+            if (!chosen || chosenSem === null || chosenSem === activeSemester) return null;
+            return (
+              <p className="flex items-start gap-1.5 text-xs text-[var(--color-amber)] mt-1.5 leading-snug">
+                <AlertTriangle size={13} className="shrink-0 mt-0.5" />
+                <span>
+                  {chosen.name} is tagged Semester {chosenSem}, while the active semester is Semester {activeSemester} (hidden from Home subject filters).
+                </span>
+              </p>
+            );
+          })()}
         </Field>
       </div>
 

@@ -33,6 +33,7 @@ src/
 │   ├── constants.js      # Content types, statuses, app metadata, sort options, default material URL
 │   ├── demoData.js       # In-memory mock data & settings for demo mode
 │   ├── notifications.js  # Browser Notification, SW push & deadline reminder helpers
+│   ├── semesters.js      # Shared pure semester helpers (grouping, visibility, impact preview)
 │   └── fingerprint.js    # Client device fingerprinting (hardware & canvas hashing)
 ├── hooks/
 │   ├── usePosts.js       # usePosts(filters), useUpcomingDeadlines()
@@ -51,7 +52,7 @@ src/
 │   ├── posts/            # PostCard, PostGrid, DeadlineBanner, PinnedSection, NoticesSection
 │   ├── notes/            # FolderCard, NoteCard — folder cards & gallery cards for externally-hosted study notes
 │   ├── calendar/         # CalendarGrid, CalendarWeekView, CalendarAgendaView, CalendarSidebar, CalendarControls
-│   └── admin/            # AdminLogin (with back-to-home escape hatch), AdminSidebar, PostForm, PostTable, SubjectManager, NotesManager (subject folders & notes CRUD), AdminCalendar, SettingsManager
+│   └── admin/            # AdminLogin (with back-to-home escape hatch), AdminSidebar, SubjectSelectOptions, PostForm, PostTable, SubjectManager, NotesManager (subject folders & notes CRUD), AdminCalendar, SettingsManager
 └── pages/
     ├── HomePage.jsx      # Student feed with structured sections
     ├── CalendarPage.jsx  # Full-page deadlines calendar (Month, Week, Agenda) with sidebar inspector
